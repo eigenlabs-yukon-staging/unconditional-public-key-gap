@@ -3,6 +3,8 @@
 Every condition is tested in integer or rational arithmetic. Floating-point
 numbers occur only in the printed summary.
 """
+from pathlib import Path
+import json
 from fractions import Fraction
 from functools import lru_cache
 from itertools import permutations
@@ -17,8 +19,11 @@ TWO = Fraction(2)
 LENGTH_FACTOR = Fraction("1.0001")
 
 # The constants c and Lambda of the monotone rules.
+# This file is submission/code/protocol/check_ranges.py.
+# The data are in its sibling directory submission/code/monotone/.
+MONOTONE = Path(__file__).resolve().parent.parent / "monotone"
 CONSTANTS = {rule["row"]: (Fraction(rule["c_millionths"], 10 ** 6), rule["Lambda"])
-             for rule in load("../../monotone/constants.json")}
+             for rule in json.loads((MONOTONE / "constants.json").read_text())}
 
 # The circuit lower bounds of Theorem 7.5: lg N_0 and C.
 LOWER_BOUNDS = [(44, "4.7"), (48, "4.83"), (56, "4.94"), (65, "5"), (85, "5.06")]

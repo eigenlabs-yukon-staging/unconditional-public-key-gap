@@ -1,0 +1,42 @@
+irreducible over F2, exponents 32 7 3 2 0
+irreducible over F2, exponents 34 4 3 1 0
+irreducible over F2, exponents 36 5 4 2 0
+irreducible over F2, exponents 38 6 5 1 0
+irreducible over F2, exponents 191 9 0
+irreducible over F2, exponents 247 82 0
+irreducible over F2, exponents 385 6 0
+irreducible over F2, exponents 460 19 0
+irreducible over F2, exponents 500 27 0
+irreducible over F2, exponents 508 9 0
+irreducible over F2, exponents 518 33 0
+irreducible over F2, exponents 524 167 0
+irreducible over F2, exponents 526 97 0
+irreducible over F2, exponents 529 42 0
+irreducible over F2, exponents 532 1 0
+irreducible over F2, exponents 537 94 0
+irreducible over F2, exponents 540 9 0
+irreducible over F2, exponents 545 122 0
+irreducible over F2, exponents 569 77 0
+irreducible over F2, exponents 577 25 0
+irreducible over F2, exponents 580 237 0
+irreducible over F2, exponents 590 93 0
+irreducible over F2, exponents 599 30 0
+irreducible over F2, exponents 607 105 0
+r = 13: 26 sums,  204 formulas,  1751 inner vertices, b =  3503: independent
+A rho 58 150247/125000
+r b lambda stages 13 3503 30 44
+groups, public bits per group 2535245 27548712960
+q, initial seed bits, transcript bits 69842736788275200 3242 69842747902792522
+Alice, Bob, total nodes 179040539614114449 109189822351202067 288230361965316516
+size at one more group 288230475654258896
+size powers bracket 2^A.numerator
+S0, S1 2480186487/500000000 159138629823413/1000000000000000000
+S, S-plus 346446023994755863 346457138672191467
+exact threshold check passed
+upper bound on total advantage in units of 2^-60 405224
+cut row, number of intervals 3 1
+ceiling of 10^9 Theta_0/q 1227134
+floor of 10^9 Xi_K1/q 7256423
+floor of 10^9 min y_0/q 36077841842
+ceiling of 10^9 required y_0/q bound 5220372975
+All checks passed.
