@@ -1,0 +1,2 @@
+Oriented gate cases checked: 62
+Child factors, single-edge bounds, ternary weights and logarithms passed.

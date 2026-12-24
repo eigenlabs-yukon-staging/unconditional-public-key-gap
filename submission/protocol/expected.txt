@@ -1,0 +1,10 @@
+A, gap, circuit coefficient: 15800 26421/20000 5284377/1000000
+r, formulas, internal vertices, b, L: 7744 7494256 57998047184 115996094369 3593095019174144
+K, m, initial seed, mask: 4294967296 354294 1448276 15550
+T upper, group count bit length: 2125810 7973
+floor(10^12 q / budget): 249991924193
+total bits of count, unused budget bit length: 15800 8039
+ceil(10^12 total/q): 4000129217072
+floor(10^12 LIMIT*q/budget): 1321051574396
+floor(10^12 expected hidden/n) lower: 40043386
+PASS
