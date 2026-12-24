@@ -6,7 +6,7 @@ the keys from the transcript alone. The examples are far too small to be secure.
 """
 import random
 
-from check_algebra import remainder
+from check_protocol import remainder
 from circuit import build
 from parameters import Parameters, load, message_bound, nodes, transcript_bits
 
