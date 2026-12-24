@@ -1,0 +1,57 @@
+Field shift .01684
+eta = +1: Pr[col(u) = 1] >= 0.4991148, Pr[col(u) = col(v) = 1] >= 0.4592409
+eta = -1: Pr[col(u) = 1] >= 0.5008805, Pr[col(u) = col(v) = 1] >= 0.4610067
+cut probability <= 0.0797524
+Pr[free negative star] >= 0.0007083
+Pr[free positive star] >= 0.0012209
+Pr[free positive pair] >= 0.0036198
+Pr[free negative pair] >= 0.0068987
+Field shift .01703
+eta = +1: Pr[col(u) = 1] >= 0.4993548, Pr[col(u) = col(v) = 1] >= 0.4594819
+eta = -1: Pr[col(u) = 1] >= 0.5006405, Pr[col(u) = col(v) = 1] >= 0.4607676
+cut probability <= 0.0797505
+Pr[free negative star] >= 0.0007098
+Pr[free positive star] >= 0.0012181
+Pr[free positive pair] >= 0.0036107
+Pr[free negative pair] >= 0.0069079
+Field shift .01720
+eta = +1: Pr[col(u) = 1] >= 0.4995697, Pr[col(u) = col(v) = 1] >= 0.4596976
+eta = -1: Pr[col(u) = 1] >= 0.5004257, Pr[col(u) = col(v) = 1] >= 0.4605537
+cut probability <= 0.0797487
+Pr[free negative star] >= 0.0007111
+Pr[free positive star] >= 0.0012157
+Pr[free positive pair] >= 0.0036026
+Pr[free negative pair] >= 0.0069161
+Field shift .01736
+eta = +1: Pr[col(u) = 1] >= 0.4997720, Pr[col(u) = col(v) = 1] >= 0.4599008
+eta = -1: Pr[col(u) = 1] >= 0.5002233, Pr[col(u) = col(v) = 1] >= 0.4603522
+cut probability <= 0.0797470
+Pr[free negative star] >= 0.0007124
+Pr[free positive star] >= 0.0012133
+Pr[free positive pair] >= 0.0035949
+Pr[free negative pair] >= 0.0069239
+Field shift .01754
+eta = +1: Pr[col(u) = 1] >= 0.4999997, Pr[col(u) = col(v) = 1] >= 0.4601295
+eta = -1: Pr[col(u) = 1] >= 0.4999956, Pr[col(u) = col(v) = 1] >= 0.4601254
+cut probability <= 0.0797451
+Pr[free negative star] >= 0.0007138
+Pr[free positive star] >= 0.0012107
+Pr[free positive pair] >= 0.0035863
+Pr[free negative pair] >= 0.0069326
+Field shift .01770
+eta = +1: Pr[col(u) = 1] >= 0.5002023, Pr[col(u) = col(v) = 1] >= 0.4603329
+eta = -1: Pr[col(u) = 1] >= 0.4997930, Pr[col(u) = col(v) = 1] >= 0.4599237
+cut probability <= 0.0797434
+Pr[free negative star] >= 0.0007151
+Pr[free positive star] >= 0.0012083
+Pr[free positive pair] >= 0.0035786
+Pr[free negative pair] >= 0.0069403
+Field shift .01786
+eta = +1: Pr[col(u) = 1] >= 0.5004049, Pr[col(u) = col(v) = 1] >= 0.4605365
+eta = -1: Pr[col(u) = 1] >= 0.4995904, Pr[col(u) = col(v) = 1] >= 0.4597220
+cut probability <= 0.0797415
+Pr[free negative star] >= 0.0007163
+Pr[free positive star] >= 0.0012060
+Pr[free positive pair] >= 0.0035709
+Pr[free negative pair] >= 0.0069481
+All seven shifts and interval coverage passed.
