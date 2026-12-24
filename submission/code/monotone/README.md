@@ -3,7 +3,7 @@
 These programs verify c and Λ for the five rows of Table 4 of the paper.
 
     ./run.sh        # all rows, in about half an hour on one core
-    ./run.sh 1      # Λ for all rows, and c for the row used at size 2^43
+    ./run.sh 1      # Λ for all rows, and c for row 1 (used by Pi_41)
 
 The output of the full run is `expected-kernels.txt` followed by `expected-rules.txt`.
 

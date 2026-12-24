@@ -1,15 +1,23 @@
-# Starting submission: note 000088 at size 2^43
+# Unconditional key agreement at size 2^41: gap 10039/10000
 
-This is the proof of Theorem 7.4 of crypto note 000088, "Unconditional Key Agreement at a Concrete Size" (https://github.com/anthropics/crypto-notes/tree/main/notes/000088-unconditional-key-agreement-concrete), specialised to n = 2^43, where the gap is 1.070 at advantage 2^-40.
+This submission gives an explicit key-agreement protocol $\Pi_{41}$ of exact size $2{,}199{,}016{,}409{,}099 \le 2^{41}$ (gates plus coins of both parties together), with $128$-bit keys that agree for every value of the coins, and proves unconditionally that no Boolean circuit over the full binary basis with fewer than $(10039/10000)\cdot 2^{41}$ gates breaks $\Pi_{41}$ at advantage $2^{-40}$ (in either unpredictability of any key bit or indistinguishability from uniform). This reduces the honest protocol size by a factor of $4$ (from $2^{43}$ to $2^{41}$, and the public string from $253$\,GB to $63.36$\,GB) relative to crypto note 000088.
 
-How the claims map to the paper:
+How the protocol improves on note 000088 at small concrete size:
+1. **Uniform depth-2 class tree ($K=14$ stages, all $e_j = 2$).** Note 000088 at size $2^{43}$ uses four length-$3$ classes and two length-$2$ classes ($K=20$ stages), where early stages have sampling probability $p_j = 2^{-24}$. Our protocol $\Pi_{41}$ uses the four length-$2$ classes $\mathcal{Y} = \{00, 01, 10, 11\}$ with label lists $(00,01,10,11)$, $(00,01,10,11)$, $(00,01,1)$, $(1,00,01)$ ($K=14$ stages, $\lambda=25$, $\theta=26$). Every stage has $e_j = 2$ and hence $p_j \in \{2^{-22}, 2^{-21}\}$, quadrupling the sampling rate on early stages, shortening the first seed to $1959$ bits, and reducing the routing-and-selection overhead.
+2. **Direct exact single-$\Gamma$ verification.** Instead of verifying a doubling range $[n_-, 2n_-)$ with an affine upper bound on $\size(\Gamma+1)$ and doubling the group count for the advantage check, we verify Claim 0 and Claim 1 directly at the exact group count $\Gamma = 98{,}508$ and exact integer threshold $S = \lceil (10039/10000)\cdot 2^{41}\rceil = 2{,}207{,}599{,}446{,}249$ in exact integer and rational arithmetic.
 
-- **Claim 0** (protocol, correctness, size at most 2^43): the protocol is Construction 8.6 (Section 8) with the parameter set of Table 5 for the range containing 2^43, taken from `code/protocol/data/ranges.json` and `code/protocol/data/blocks.json`, and the largest number of groups Gamma whose size (formula (9.1), Lemma 9.1) is at most 2^43. Correctness is Lemma 8.7. The size count is Lemma 9.1; `code/protocol/parameters.py` implements formula (9.1) and `code/protocol/test_circuit.py` checks it against generated toy circuits.
-- **Claim 1** (gap 107/100 at size bound 2^43): Theorem 7.4 with the pair (n_0, rho) = (2^43, 1.070), whose proof is Proposition 14.1 together with Theorem 13.4, which rests on Sections 10 to 13 and the two tools of Part IV (Lemma 12.1, Sections 15 to 19). Definition 7.3 of the paper is the security definition of this challenge's rules, with advantage 2^-40 for both prediction and distinguishing.
+How the claims map to this document and the code:
 
-The four finite computations of the proof are in `code/` with their expected outputs: `code/protocol` (parameter validity, sizes and the security criterion, Proposition 14.1), `code/collisions` (the entropy loss of the r = 8 code, Lemma 10.4), `code/subfunctions` (the last case of Lemma 15.8) and `code/monotone` (the constants c and Lambda of Theorem 13.1). See `code/README.md`.
+- **Claim 0** (protocol $\Pi_{41}$, correctness, size at most $2^{41}$): $\Pi_{41}$ is Construction 8.6 (Section 8) instantiated with the explicit parameter set in `code/protocol/data/protocol.json` ($r=8$, $\lambda=25$, $g=0$, $c_0=0$, $\theta=26$, $W=19$, $k_1=50$, $d_0=14$, $\kappa=10$, $\Gamma = 98{,}508$, classes $\{00,01,10,11\}$, $K=14$ stages) and the $r=8$ base code in `code/protocol/data/blocks.json`. Correctness ($K_A = K_B$ for every value of the coins) is Lemma 8.7. The exact node count is Lemma 9.1 (formula (9.1)), implemented in `code/protocol/parameters.py`, tested node-for-node against generated toy circuits (including example 6 with the exact 4-class, 14-stage layout of $\Pi_{41}$) in `code/protocol/test_circuit.py`, and evaluated exactly at $\Gamma = 98{,}508$ by `code/protocol/check_protocol.py`: Alice uses $1{,}352{,}807{,}243{,}869$ nodes and Bob uses $846{,}209{,}165{,}230$ nodes, for an exact total of $2{,}199{,}016{,}409{,}099 \le 2{,}199{,}023{,}255{,}552 = 2^{41}$.
+- **Claim 1** (gap $10039/10000$ at size bound $2^{41}$): Theorem 14.2 (proved from Proposition 14.1 together with Theorem 13.4, resting on Sections 8 to 13 and the two tools of Part IV: Lemma 12.1 / Section 15 and Theorem 13.1 / Sections 16 to 18 with Row 1 constants $c = 0.129957$, $\Lambda = 2.47\cdot 10^7$). Definition 7.3 is the security definition of the rules, requiring advantage at most $2^{-40}$ for both key-bit unpredictability and 128-bit key indistinguishability.
 
-The complete paper source follows, in reading order (Parts I to IV and references).
+All four finite computations of the proof are supplied in `code/` with their complete expected outputs:
+- `code/protocol/check_protocol.py` (exact node count $\le 2^{41}$, validity, irreducibility of all 14 distinct field polynomials, advantage $\le 2^{-40.0282} \le 2^{-40}$, and every hypothesis of Theorem 13.4 for $S = 2{,}207{,}599{,}446{,}249$, Proposition 14.1);
+- `code/collisions/check.py` and `count.c` (entropy loss $\Upsilon \le 1/50$ for the $r = 8$ base code, Lemma 10.4);
+- `code/subfunctions/check.py` (the $4\cdot 13^2$ inequalities ending Lemma 15.8 / Lemma 12.1);
+- `code/monotone/check_kernels.py`, `check_rules.py`, and `recursion.c` (Row 1 constants $c = 0.129957$ and $\Lambda = 2.47\cdot 10^7$ of Theorem 13.1).
+
+The complete, self-contained mathematical proof follows (Parts II to IV and references; Parts II, III, and IV reproduce the full framework of crypto note 000088 with Section 14 establishing Proposition 14.1 and Theorem 14.2 for $\Pi_{41}$).
 
 \documentclass[11pt]{article}\usepackage{series}
 %% ---- macros.tex ----
@@ -52,217 +60,20 @@ The complete paper source follows, in reading order (Parts I to IV and reference
 \definecolor{bluehalf}{HTML}{0063A0}
 
 
-\title{Unconditional Key Agreement at a Concrete Size}
+\title{Unconditional Key Agreement at Size $2^{41}$}
 \begin{document}
 \maketitle
 
 %% ---- abstract.tex ----
 \begin{abstract}\noindent
-In the protocol we describe, two parties agree on a $128$-bit key with $2^{43}$ gates and random bits altogether. We prove unconditionally that an eavesdropping Boolean circuit needs $7\%$ more gates than that. The margin widens to $25\%$ at size $2^{87}$. The parties make one pass over a public random string, after which the eavesdropper faces a chain of twenty look-ups in it. To show that she cannot follow the chain to its end, we first cut her circuit into two halves that cannot tell each other their inputs, then prove that the halves are forced to take turns. From this proof we also obtain a function in $\classP$ that takes more than $5N$ gates to compute, even on average, at every input length $N\ge2^{65}$. Similar cuts underlie the asymptotic lower bounds of McGuire, Schlesinger and Williams. Our result is strictly about gates: it disregards the $253$\,GB of transmitted data, and a machine with random-access memory finds the key with little effort.
+We construct an explicit key-agreement protocol $\Pi_{41}$ in the Boolean circuit model (full binary basis, unbounded fan-out and depth) in which Alice and Bob agree with certainty on a $128$-bit key using exactly $2{,}199{,}016{,}409{,}099 \le 2^{41}$ gates and random coins altogether. We prove unconditionally that every eavesdropping Boolean circuit with fewer than $(10039/10000)\cdot 2^{41}$ gates, given the complete transcript, fails to predict any key bit with probability above $1/2 + 2^{-40}$ and fails to distinguish the key from an independent uniform $128$-bit string with advantage above $2^{-40}$. Building on the framework of crypto note 000088, $\Pi_{41}$ replaces the depth-$3$ early classes with four depth-$2$ classes ($K=14$ stages, $\lambda=25$, $\theta=26$, $\Gamma = 98{,}508$ groups, public string $q = 506{,}882{,}764{,}800$ bits $\approx 63.36$\,GB) and verifies all size, validity, algebraic, advantage, and security-criterion bounds directly at $\Gamma = 98{,}508$ in exact integer and rational arithmetic.
 \end{abstract}
 
-
-\partheading{I}{The idea}
-
-%% ---- intro.tex ----
-\section{Introduction}\label{sec:intro}
-Is it possible to prove, without any assumption, that a key exchange is harder to break than to run? Security against every polynomial-time eavesdropper would imply $\classP\ne\NP$. Following Merkle \cite{Merkle78}, we set the much weaker goal of forcing the adversary, Eve, to do more work than Alice and Bob by some factor. This factor is called the \emph{gap}. Merkle obtains a quadratic gap using an ideal hash function. Cachin and Maurer \cite{CM97} avoid the need for one by limiting Eve's memory. Our setting allows neither the hash function nor the memory limit.
-
-Everyone in this paper is a Boolean circuit. Any gate with two inputs is permitted, and depth and fan-out are unrestricted. The \emph{size} of a protocol is the number of gates and random bits (\emph{coins}) used by both parties together. For Eve, who receives the complete transcript of one execution, we count only gates.
-
-\begin{theorem}[see Theorem~\ref{unconditional-key-agreement-concrete:thm:ka}]\label{thm:explicit}
-For every $n\ge2^{43}$ there is an explicit protocol of size at most $n$ in which the parties always agree on a $128$-bit key, and no circuit with fewer than $1.07n$ gates distinguishes the key from a uniform string with advantage above $2^{-40}$. The gap $1.07$ rises to $1.156$ from $n=2^{50}$ on, and to $1.25$ from $n=2^{87}$ on.
-\end{theorem}
-
-A gap of $1.07$ does not protect anyone. Its interest, as with the feeble one-wayness of Hiltgen \cite{Hil92}, is that it holds against all circuits. Moreover, it does so at a concrete size that would be feasible for present machines. The gap proved in a companion note \cite{note-unconditional-pke} tends to infinity, but it holds only from an extremely large size, which the proof there does not specify.
-
-Because so little is known about circuits, even $7\%$ is difficult to achieve. Our parties use $4.34$ gates and coins per bit of the transcript, and their key is a polynomial-time function of that transcript. This means we must prove that the function requires more than $4.34$ gates per input bit. For explicit Boolean functions, Li and Yang \cite{LY21} proved a bound of $3.1$. Recent papers have proved $4$ \cite{MS26}, $4.56$ \cite{MSW26}, more than $5$ \cite{Cir26} and more than any constant \cite{Wei26,Zho26}. These bounds concern other functions, and those above $4$ hold for large lengths that are not specified. We need a bound for the key, on average and at a given length. As a result, our security proof is also a circuit lower bound of this kind.
-
-\begin{theorem}[see Theorem~\ref{unconditional-key-agreement-concrete:thm:lower}]\label{thm:fiveN}
-There is a function $f\colon\bits^*\to\bits$, computable in polynomial time, such that for every $N\ge2^{65}$ every circuit with at most $5N$ gates agrees with $f$ on at most a fraction $1/2+2^{-40}$ of $\bits^N$. For $4.7N$ gates the same holds for every $N\ge2^{44}$.
-\end{theorem}
-
-In Sections~\ref{sec:lookups} and~\ref{sec:stages} we describe how the protocol exploits a circuit's lack of random access to its input. The proof, discussed in Sections~\ref{sec:cut} and~\ref{sec:turns}, uses the fact that a small circuit can be cut into two halves that cannot communicate their inputs to each other. The attacks are presented in Section~\ref{sec:attacks}. This first part is informal and self-contained, with all its numbers quoted for $n=2^{43}$. We specify the protocol and count its gates in Part~II, which begins on page~\pageref{sec:model}. The proof occupies Parts~III and~IV, starting on page~\pageref{sec:plan}, and four of its steps are done by computer.
-
-
-
-%% ---- lookups.tex ----
-\section{What a look-up costs}\label{sec:lookups}
-A computer fetches a word from memory in one step. A circuit lacks this ability: its wiring is fixed before the address is known. Any stored bit might be the one requested, so every one must be wired in, at two gates apiece in the multiplexer of Klein and Paterson \cite{KP80}, and Paul \cite{Pau77} showed that no multiplexer is cheaper. We call this a \emph{pass} over the string. The cost depends on the amount stored and almost not at all on the amount fetched. Indeed, if we divide the string into rows, one pass fetches something from every row, at a different position in each. Any positions can be used if they are known by the start of the pass. Holmgren and Rothblum \cite{HR24} show that a circuit of linear size can even fetch many positions without regard to rows.
-
-In our protocol Alice will toss $q$ coins and each party will make one pass over them. All this costs $5q$ using multiplexers, and the most we can prove is that Eve needs $4.65q$. We need a cheaper pass if we are to get below that. Luckily, the parties are not tied to bits of the string itself. They can just as well fetch bits of an encoding, provided the codeword as a whole retains almost all of the information. We can therefore choose a code that is cheap to read.
-
-The basic construction is a tree of AND gates (Figure~\ref{fig:code}). We feed the bits of a position $z$ to its leaves and XOR one stored bit into every wire. The output is bit $z$ of the codeword. Its formula in the smallest case is
-\[(z_1+x_1)(z_2+x_2)+x_0\;=\;z_1z_2+x_2z_1+x_1z_2+(x_1x_2+x_0).\]
-The values at the four positions determine the coefficients, and through them the stored bits $x_1$, $x_2$ and $x_0$. As the tree grows, each further AND gate is accompanied by two XOR gates and two stored bits, and therefore \emph{three gates hold two bits}. A multiplexer needs four gates to hold as much. Our code is a sum of several such trees, whose leaves read different parities of an $8$-bit position. It holds a \emph{block} of $201$ bits in $320$ gates and cuts the cost of the coins and the two passes from $5q$ to $4.2q$. With this saving we have a little left over for the rest of the protocol.
-
-\begin{figure}[ht]
-\centering
-\begin{tikzpicture}[x=1.65cm,y=0.72cm,font=\small,g/.style={draw,rounded corners=2pt,minimum width=0.95cm,minimum height=0.5cm,inner sep=2pt},s/.style={g,fill=black!12}]
-\foreach \i/\h in {1/3,2/2,3/1,4/0} {\node (z\i) at (0.2,\h) {$z_\i$}; \node[s] (x\i) at (1,\h) {$+\,x_\i$}; \draw[arr] (z\i) -- (x\i);}
-\node[g] (a) at (2,2.5) {AND}; \node[g] (b) at (2,0.5) {AND};
-\node[s] (x5) at (3,2.5) {$+\,x_5$}; \node[s] (x6) at (3,0.5) {$+\,x_6$};
-\node[g] (c) at (4,1.5) {AND}; \node[s] (x0) at (5,1.5) {$+\,x_0$};
-\node[anchor=west] (o) at (5.7,1.5) {bit $z$ of the codeword};
-\foreach \u/\v in {x1/a,x2/a,x3/b,x4/b,a/x5,b/x6,x5/c,x6/c,c/x0,x0/o} \draw[arr] (\u) -- (\v);
-\end{tikzpicture}
-\caption{A code that is cheap to read. Ten gates hold the seven stored bits $x_0,\dots,x_6$.}\label{fig:code}
-\end{figure}
-
-No code can improve on three gates for two bits, a fact we will use against Eve. Suppose a circuit with $w$ outputs reads an address and some stored bits, and let $D$ be the number of its gates that depend on the address. The circuit computes some function of the address for each setting of the stored bits. Following Nechiporuk \cite{Nec66}, we ask how many bits it takes to specify the function. The answer is certainly at most $D+w$. Each of those gates has one input that depends on the address, so it can have at most one that does not. A list of those bits and any constant outputs specifies the function. A case analysis sharpens the bound to
-\begin{equation}\label{eq:twothirds}
-\tfrac23D+w
-\end{equation}
-(Lemma~\ref{unconditional-key-agreement-concrete:lem:subfunctions}). This tells us that even the cleverest preparation of the string leaves a circuit with work to do once the address arrives: it must use another $1.5$ gates for each bit of information it might be asked for.
-
-
-
-%% ---- stages.tex ----
-\section{One pass for the parties, twenty for Eve}\label{sec:stages}
-We build on key agreement in the bounded-storage model \cite{Mau92,CM97}. Alice publishes a random \emph{public string} of $q\approx2^{41}$ bits, or $253$\,GB, in rows of $29$ blocks. Each party chooses a secret position for every row and then makes one pass, storing the $29$ code bits at that position as its \emph{symbol} for the row. The parties then disclose their positions in a sample of the rows. They find the rows where the positions agree and hash those symbols to a short \emph{seed}. (Section~\ref{unconditional-key-agreement-concrete:sec:protocol} finds these rows without comparing positions one by one.)
-
-In the bounded-storage model the parties can stop at the seed, because Eve is forced to forget part of the string before she hears the positions. Our Eve remembers everything. She learns the seed in one pass, for less than half of the parties' cost.
-
-But her pass had to wait until the positions were disclosed, by which time the parties had made theirs. They can use this difference many times over, as pictured in Figure~\ref{fig:passes}. The protocol runs in twenty \emph{stages}. Stage $j$ compares positions in a new sample and yields a seed $\sigma_j$. All the messages of this stage are masked with bits stretched from $\sigma_{j-1}$. The chain leads from a public seed $\sigma_0$ to the key, $\sigma_{20}$. The parties do every stage from their stored symbols, which are $201$ times shorter than the string. Eve cannot read the positions of a stage until she has finished the one before, so she seems to need a new pass for each.
-
-\begin{figure}[ht]
-\centering
-\begin{tikzpicture}[font=\small,bar/.style={draw,fill=black!12,minimum height=0.55cm},pass/.style={-{Stealth[length=3.2mm,width=3.6mm]},line width=2.6pt}]
-\foreach \p/\s/\who in {a/0/Alice and Bob,e/8.3/Eve} {
- \node[font=\small\bfseries] at (\s+3.3,3.6) {\who};
- \node[bar,minimum width=6.6cm] (\p t) at (\s+3.3,2.9) {public string};
- \node (\p0) at (\s+0.3,0) {$\sigma_0$}; \node (\p1) at (\s+1.8,0) {$\sigma_1$}; \node (\p2) at (\s+3.3,0) {$\sigma_2$};
- \node (\p3) at (\s+4.7,0) {$\cdots$}; \node (\p4) at (\s+6.1,0) {$\sigma_{20}$};
- \foreach \u/\v in {0/1,1/2,2/3,3/4} \draw[arr] (\p\u) -- (\p\v);}
-\node[bar] (k) at (3.3,1.35) {stored symbols};
-\draw[pass] (at) -- node[left=2pt] {pass} (k);
-\foreach \v in {1,2,4} {\draw[arr] (k) -- (a\v); \draw[pass] (et.south -| e\v) -- node[left=2pt] {pass} (e\v);}
-\end{tikzpicture}
-\caption{The parties know their own positions from the start. Eve learns the positions of each stage from the seed before it.}\label{fig:passes}
-\end{figure}
-
-Eve's problem can be stated without reference to the parties. Because they are careful not to disclose the same secret twice, every message is uniformly random and independent of the string. Hence the transcript is just random bits. The key is a fixed function of them: $\sigma_0$ unmasks the first messages, the messages name symbols to look up, the symbols hash to $\sigma_1$, and the later stages go the same way. From this viewpoint, the masks do not have to be a cipher. They are there only to make a random seed name a random sample, which they can do with limited independence.
-
-Every stage must sample from the whole string, because assigning a separate twentieth to each would make Eve's twenty passes the equivalent of one. At the same time, the parties are themselves circuits, and almost none of the margin would be left if they searched all their stored symbols twenty times. Each party shortens these searches by secretly dealing its symbols into six piles and using a given pile in only a few stages. As far as Eve knows, any part of the string can still turn up in any stage. Table~\ref{tab:costs} lists the costs of all this.
-
-\begin{table}[ht]
-\centering\small
-\begin{tabular}{@{}lr@{}}
-\toprule
-Alice's coins for the public string & $1.000\,q$\\
-Alice's pass and Bob's pass & $3.184\,q$\\
-dealing and searching the stored symbols & $0.117\,q$\\
-everything else & $0.043\,q$\\
-\midrule
-size of the protocol & $4.344\,q$\\
-what we prove that Eve needs & $4.647\,q$\\
-\bottomrule
-\end{tabular}
-\caption{The costs at size $2^{43}$, for a public string of $q$ bits. The ratio of the last two lines is the gap of $1.07$.}\label{tab:costs}
-\end{table}
-
-
-
-%% ---- cut.tex ----
-\section{Cutting Eve in two}\label{sec:cut}
-A tempting argument is that Eve spends $1.5q$ gates between learning one seed and learning the next, for a total of $30q$. However, a circuit does not necessarily have a moment when it learns a seed. It may never compute one. Because its input determines all the seeds, there is also no time when a seed is unknown to it. Although the circuit sees everything, we must find real ignorance somewhere inside it.
-
-This ignorance appears when we split the circuit. If we treat the masked messages as fixed, the circuit's inputs are the $q$ bits of the public string and the few bits of $\sigma_0$. We color each input and each gate red or blue. The two halves can be viewed as players, Red and Blue, who talk along the wires between them. If Red holds $q/2$ inputs and fewer than $q/2$ wires lead from Red to Blue, then there is something about the string that Blue will never know. This method is classical for planar circuits \cite{Tho79,LT80}, which always have very small cuts. A general circuit could be an expander, where every balanced cut contains a constant fraction of the wires. We can still work with a constant fraction, provided the constant is small enough. McGuire, Schlesinger and Williams \cite{MSW26} do exactly this in deriving a lower bound of $4.56$ gates per input bit from the cutwidth of cubic graphs.
-
-We can find out how small by drawing a circuit with $q$ inputs and $S$ gates as a graph, with a two-way fork wherever a value is used again. Since the gates read $2S$ wires and there are $S+q$ values, the number of forks is roughly $S-q$. Gates and forks have degree three. An input is a leaf. When we snip it off, the vertex it hung from becomes just a point on an edge. The resulting cubic graph has roughly
-\[S+(S-q)-q=2(S-q)\]
-vertices, with the inputs scattered along its edges.
-
-Assume we can divide any cubic graph in half by cutting $c$ edges per vertex. Assume also that the cut is random enough that the inputs are shared evenly and as many cut wires point one way as the other. Then $c(S-q)$ wires lead out of each half, leaving it with
-\begin{equation}\label{eq:hidden}
-h=q/2-c(S-q)
-\end{equation}
-\emph{hidden bits}, which the other half never learns. This number is positive whenever the circuit has fewer than $1+1/(2c)$ gates for each input. We are aiming for a threshold above the parties' figure of $4.34$.
-
-\begin{center}\small
-\begin{tabular}{@{}lll@{}}
-\toprule
- & $c$ & gates for each input\\
-\midrule
-Monien and Preis, for all large cubic graphs \cite{MP06} & $1/6$ & $4$\\
-Gaspers, for all large cubic graphs \cite{Gas26} & $0.1399$ & $4.57$\\
-our cut at size $2^{43}$ & $0.130$ & $4.85$\\
-our cut from size $2^{80}$ on & $0.123$ & $5.07$\\
-a limit set by random cubic graphs \cite{LM23} & $0.1032$ & $5.84$\\
-\bottomrule
-\end{tabular}
-\end{center}
-
-The cut of Monien and Preis falls short of this target. The constant of Gaspers's Gaussian sweep beats it in the limit. Gaspers's estimates fall below $c=0.15$ only if the weights extend past distance $100$, so the graphs would have to be far larger than ours. Entries to the CircuitBreaker benchmark \cite{Cir26}, which start from \cite{MSW26}, also use a single balanced random cut produced by a Gaussian rule on the tree, and they report $c<0.1224$ in the limit. We need a cut at a given size. We construct it in Part~IV, using the method of a companion note \cite{note-cubic-bisection-tree-bound}. On the infinite cubic tree, local rules produce good cuts. One puts independent Gaussians on the vertices and smooths them so that neighbors have close values, as in the Gaussian waves of Cs\'oka, Gerencs\'er, Harangi and Vir\'ag \cite{CGHV15}, which Lyons \cite{Lyo17} used to bisect random cubic graphs. The remaining steps are to take signs and then to tidy the boundary by a few rounds of message passing. The companion note shows that the tree is the worst case, in the sense that any such rule can be moved to any cubic graph without increasing the probability that an edge is cut.
-
-Another difficulty arises when we work at a concrete size. If a rule looks farther, it cuts fewer edges, but more of the colors depend on each other, making the halves less even. For our rule, which looks to distance $34$, the standard bound allows a sum of the colors to have $3\cdot2^{34}$ times the variance it would have if they were independent. That would mean fluctuations of $8\%$ of the string or more, whereas the hidden bits are less than $3\%$. Because of this, we use a monotone rule, where raising a value can only turn vertices from blue to red. The variance bound we prove for this rule in Theorem~\ref{unconditional-key-agreement-concrete:thm:monotone} is $2000$ times smaller and is sufficient for our purposes.
-
-
-
-%% ---- turns.tex ----
-\section{Why the halves must take turns}\label{sec:turns}
-A narrow cut is not yet a proof. Red and Blue could send each other just the sampled rows and follow the chain to its end with very little talk. The cut is there to force the look-ups to happen one after another. It has this effect because, for half of a circuit, there is a time when a seed is still unknown.
-
-We list the gates in a valid order of evaluation, as in Figure~\ref{fig:turns}, and divide this list into twenty \emph{intervals}, one for each stage. Every seed depends on the inputs of both halves, but we will use only Red's inputs in odd stages and only Blue's in even stages. We claim the following:
-\begin{quote}
-At the end of interval $j$, the seed $\sigma_j$ still looks uniform to Blue if $j$ is odd, and to Red if $j$ is even.
-\end{quote}
-
-\begin{figure}[ht]
-\centering
-\begin{tikzpicture}[font=\small]
-\fill[redhalf!12] (0,1.9) rectangle (14.6,2.9); \fill[bluehalf!12] (0,0) rectangle (14.6,1);
-\node[anchor=west,text=redhalf] at (0.1,2.4) {\textbf{Red}}; \node[anchor=west,text=bluehalf] at (0.1,0.5) {\textbf{Blue}};
-\foreach \x in {1.4,5.9,9.5,12.4,14.6} \draw[black!45,densely dotted] (\x,-0.55) -- (\x,2.9);
-\foreach \a/\b/\y/\col/\j in {1.4/5.9/2.4/redhalf/1,5.9/9.5/0.5/bluehalf/2,9.5/12.4/2.4/redhalf/3}
- {\fill[\col,rounded corners=2pt] (\a,\y-0.3) rectangle (\b,\y+0.3); \node[text=white] at ({(\a+\b)/2},\y) {look-up \j};}
-\draw[arr] (5.9,2.1) -- node[right] {$\sigma_1$} (5.9,0.8);
-\draw[arr] (9.5,0.8) -- node[right] {$\sigma_2$} (9.5,2.1);
-\draw[arr] (12.4,2.1) -- node[right] {$\sigma_3$} (12.4,0.8);
-\node at (13.5,0.5) {$\cdots$};
-\foreach \x/\j in {3.65/1,7.7/2,10.95/3} \node at (\x,-0.35) {interval \j};
-\node at (13.5,-0.35) {$\cdots$};
-\end{tikzpicture}
-\caption{Eve's gates in order of evaluation. A half cannot start its look-up until it knows the previous seed, and the look-up takes at least a whole interval. Meanwhile the gates of the other half go to waste.}\label{fig:turns}
-\end{figure}
-
-Let $j$ be an odd stage. The claim for the previous stage guarantees that Red starts the interval knowing nothing about $\sigma_{j-1}$. (The induction begins by treating $\sigma_0$ as if it came from Blue.) During the interval the halves may talk back and forth any number of times, and Blue may even tell Red the seed. We eliminate this conversation by being generous to Blue. We give it every earlier red value that it reads by the end of the interval, as well as Red's whole \emph{strategy} for the interval. The strategy is the function that specifies how Red's gates would answer anything Blue might send. This gift, the values and the strategy together, enables Blue to play out the interval alone.
-
-The gift does not depend on $\sigma_{j-1}$, as it is fixed by what Red knew at the start of the interval. We can also check that it is short. A strategy is a function of Blue's messages with Red's knowledge stored in it, and three gates hold only two bits. At that rate, every red gate in the interval contributes two thirds of a bit to the gift. Every wire that has crossed to Blue contributes one bit.
-
-If the gift is shorter than Red's half of the string, we recover the bounded-storage model. Blue holds a digest of Red's inputs that was computed without knowing the seed. The seed then picks a random sample of symbols, and this sample catches its share of the entropy missing from the digest. The hash converts that share into a $\sigma_j$ that is uniform to Blue \cite{NZ96,Vad04}, as claimed for stage $j$. The exchange of roles from one stage to the next is the alternating extraction of Dziembowski and Pietrzak \cite{DP07}, with intervals of gates acting as the messages. Pointer chasing in communication complexity \cite{NW93} is another setting in which two players must take turns. In pointer chasing the model limits the number of rounds; in our construction the supply of gates forces the turns. By the end of the last interval Eve has given her answer. It lengthens the gift by one bit, and the key is still uniform.
-
-\subsection*{How many gates this covers}
-Between them the intervals must cover the circuit, yet each must be short enough that its gift is short. We ignore all error terms and work backwards from the output, where each half has $h$ hidden bits. Half of the gates in an interval are of the relevant color, so the gift grows by a third of a bit with every gate. We conclude that an interval can have three gates for every hidden bit, and that the last one can have $3h$.
-
-That is very few gates. Things improve earlier in the circuit, where more bits are hidden because fewer wires have crossed. An edge leads from Red to Blue with probability $c/3$, and each gate still to come accounts for two edges. (This can fail for a gate that reads a new input, but an unread input is likewise hidden.) From this count we find $h+2cy/3$ hidden bits at a point with $y$ gates to come, and the interval ending there can have $3h+2cy$ gates. Going back by one stage takes
-\[y\quad\text{to}\quad(1+2c)\,y+3h.\]
-This is geometric growth, so enough stages will cover the circuit if any bits at all are hidden at the output. Our cut leaves some hidden in circuits with up to $4.85$ gates per input, and twenty stages take us as far as $4.81$.
-
-At size $2^{43}$, the error terms decrease this figure to $4.65$, or $7\%$ above the parties' $4.34$. The coloring fluctuates, and each stage spoils a few rows for the stages after it. Most importantly, a stage needs entropy to work with. An early stage's sample, which catches about one hidden bit in $2^{24}$, must be virtually certain to catch the $2000$ bits of a seed. For that to hold, as much as $5\%$ of the string has to be hidden from the gift. Hence the need for such a long string.
-
-
-
-%% ---- attacks.tex ----
-\section{Attacks and limits}\label{sec:attacks}
-\paragraph{Twenty passes.} Our best circuit for Eve simply follows the chain. In each stage she removes the masks, makes a pass and hashes. One stage costs her at most Bob's $38.5\%$ share of the protocol. Over twenty stages, that is less than $7.7$ times the protocol (Remark~\ref{unconditional-key-agreement-concrete:rem:upper}). The true gap is therefore between $1.07$ and $7.7$. We expect it to be near the top of this range. Since no pass is much cheaper than ours, little improvement is possible in a circuit that finishes each stage before it starts the next, and we know of no way to overlap the stages.
-
-\paragraph{Random access.} A machine with random-access memory skips the passes. It stores the $253$\,GB and then reads back only about $185$\,MB, the rows whose symbols the parties hash. It finds the key from these in about $2^{34}$ bit operations, too few for the protocol to have any gap against such a machine.
-
-\paragraph{Communication.} Each bit sent is counted once, as the coin or gate that created it, and is free for everyone to read. If the parties also paid one unit to send it, with Eve still listening for free, their cost would rise by $23\%$ and we would not have a proven gap at size $2^{43}$. One would first appear at $2^{87}$ and would always be below $1.006$.
-
-\paragraph{How far the method can go.} Each bit of the string costs the parties a minimum of $4$ in this protocol, since it takes a coin and goes through two passes. Beyond about $5.84$ gates per input, the best bisection of some graphs leaves no hidden bits. Comparing these figures shows that our count of cut wires cannot prove a gap above $1.47$ for this protocol at any size. Once a circuit reaches six gates per input, its halves may be able to tell each other everything, and a proof has to find ignorance elsewhere.
-
-\begin{problem}
-Prove a gap of $2$ from size $2^{128}$ on, for this protocol or for any other.
-\end{problem}
-
-
-\clearpage
+\setcounter{section}{6}
 \partheading{II}{The protocol}
 
 %% ---- model.tex ----
-\section{The model and the theorems}\label{sec:model}
+\section{The model and main theorem}\label{sec:model}
 All logarithms have base~$2$, bits are added modulo~$2$, and $\ip xy$ is the inner product. The notation $\ind S$ means the indicator of a statement $S$, and $x_+=\max(x,0)$. Integers are identified with their binary expansions, least significant bit first.
 
 \begin{definition}[circuits]\label{def:circuit}
@@ -275,87 +86,53 @@ A \emph{protocol} is a single circuit whose inputs are uniform \emph{coins}. Eac
 
 A protocol has \emph{at most $r$ messages} if its nodes can be assigned to turns $0,1,2,\dots$, even for Alice and odd for Bob, in such a way that a gate reads only nodes of its own or earlier turns and only turns below $r$ have public nodes.
 
-\begin{definition}[gap from a given size on]\label{def:gap}\label{unconditional-key-agreement-concrete:def:gap-2}\label{unconditional-key-agreement-concrete:def:gap}
-A family $(\Pi_n)$ of protocols (Definition~\ref{def:protocol}) has \emph{gap $\rho$ from $n_0$ on at advantage $\eps$} if the following holds for every $n\ge n_0$. The size of $\Pi_n$ is at most $n$, the two keys always agree, and no Boolean circuit with fewer than $\rho n$ gates, given the transcript,
+\begin{definition}[gap at a concrete size bound]\label{def:gap}\label{unconditional-key-agreement-concrete:def:gap-2}\label{unconditional-key-agreement-concrete:def:gap}
+A protocol $\Pi$ (Definition~\ref{def:protocol}) has \emph{gap $\rho$ at size bound $2^a$ and advantage $\eps$} if its size is at most $2^a$, the two keys always agree ($K_A = K_B$ for every value of the coins), and no Boolean circuit with fewer than $\rho\cdot 2^a$ gates, given the transcript $T$,
 \begin{enumerate}[label=(\roman*)]
-\item guesses a bit of the key with probability above $1/2+\eps$, or
-\item accepts the key and an independent uniform string of the same length with probabilities that differ by more than~$\eps$.
+\item guesses any single bit of the key with probability above $1/2+\eps$, or
+\item accepts $(T, K)$ and $(T, U)$, where $U$ is uniform of the same length and independent of the coins of $\Pi$, with probabilities that differ by more than~$\eps$.
 \end{enumerate}
 \end{definition}
 
-A circuit \emph{satisfies (Unpredictability)} if it fails at~(i) for every bit of the key, and \emph{satisfies (Indistinguishability)} if it fails at~(ii). Let us state Theorems~\ref{thm:explicit} and~\ref{thm:fiveN} with all their details.
+A circuit \emph{satisfies (Unpredictability)} if it fails at~(i) for every bit of the key, and \emph{satisfies (Indistinguishability)} if it fails at~(ii).
 
-\begin{theorem}\label{unconditional-key-agreement-concrete:thm:ka}
-There is a polynomial-time algorithm that on input $1^n$, $n\ge2^{43}$, outputs a protocol $\Pi_n$ with $128$-bit keys such that, for each pair $(n_0,\rho)$ in Table~\ref{unconditional-key-agreement-concrete:tab:gaps}, the family $(\Pi_n)$ has gap $\rho$ from $n_0$ on at advantage $2^{-40}$.
-\end{theorem}
-
-\begin{table}[htbp]
-\centering\small
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{@{}lcccccccccc@{}}
-\toprule
-$n_0$ & $2^{43}$ & $2^{44}$ & $2^{45}$ & $2^{46}$ & $2^{47}$ & $2^{48}$ & $2^{49}$ & $2^{50}$ & $2^{51}$ & $2^{52}$\\
-$\rho$ & $1.070$ & $1.086$ & $1.100$ & $1.112$ & $1.127$ & $1.141$ & $1.150$ & $1.156$ & $1.163$ & $1.169$\\
-\midrule
-$n_0$ & $2^{54}$ & $2^{58}$ & $2^{60}$ & $2^{64}$ & $2^{67}$ & $2^{72}$ & $2^{80}$ & $2^{87}$ & $2^{100}$\\
-$\rho$ & $1.178$ & $1.1984$ & $1.2077$ & $1.2172$ & $1.2249$ & $1.2315$ & $1.2424$ & $1.2500$ & $1.2540$\\
-\bottomrule
-\end{tabular}
-\caption{The starting sizes $n_0$ and the gaps $\rho$ of Theorem~\ref{unconditional-key-agreement-concrete:thm:ka}.}\label{unconditional-key-agreement-concrete:tab:gaps}
-\end{table}
-
-\begin{theorem}\label{unconditional-key-agreement-concrete:thm:lower}
-The function $f\colon\bits^*\to\bits$ of Definition~\ref{unconditional-key-agreement-concrete:def:f} is computable in polynomial time and has the following property for each of the pairs
-\[
-(N_0,C)=(2^{44},4.7),\quad(2^{48},4.83),\quad(2^{56},4.94),\quad(2^{65},5),\quad(2^{85},5.06).
-\]
-For every $N\ge N_0$, every circuit with at most $CN$ gates agrees with $f$ on at most a fraction $1/2+2^{-40}$ of $\bits^N$.
-\end{theorem}
-
-
-
-%% ---- related.tex ----
-\subsection*{Related work}
-Unconditional gaps against general circuits begin with Hiltgen's feebly one-way permutations \cite{Hil92}, an idea that Hirsch and Nikolenko \cite{HN09} extended to trapdoor functions. Their measure compares the adversary with one honest algorithm at a time and takes no account of coins. Measured in that way their gaps are at most $2$, and our $1.07$ would read $2.8$. Such security is termed \emph{fine-grained} by Degwekar, Vaikuntanathan and Vasudevan \cite{DVV16}, who develop it for adversaries of limited depth. LaVigne, Lincoln and Vassilevska Williams \cite{LLW19} and Couteau, Melissaris and Sajith \cite{CMS26} obtain fine-grained key agreement without an oracle, from average-case assumptions. The barrier of Impagliazzo and Rudich \cite{IR89} is compatible with any gap up to Merkle's, so it does not stand in the way.
-
-Many of the lower bounds to compare with Theorem~\ref{unconditional-key-agreement-concrete:thm:lower} come from gate elimination. It yields worst-case bounds of $3.1N-o(N)$ \cite{LY21} and, as applied by Mishra and Santhanam, $4N-O(\log N)$ \cite{MS26}. On average it gives bounds below $3N$, at a smaller advantage than ours \cite{CK16,GKST18}. If XOR gates are not allowed, the technique gets to $5N-o(N)$ in the worst case \cite{IM02}. McGuire, Schlesinger and Williams \cite{MSW26} reach $4.56N$ by a route close to that of Section~\ref{sec:cut}, through the cutwidth of cubic graphs and sumset extractors. Their bound also holds on average, at an advantage $N^{-\Omega(1)}$, and a computer-assisted cut raises the worst-case constant to $4.61$. Entries to the CircuitBreaker benchmark \cite{Cir26} narrow the cut further and report $5.13N$ in the worst case, for all large $N$. Another entry there states its starting length and reports $4N-13N^{4/5}$ for every $N\ge2^{25}$. Weis \cite{Wei26} derives from a theorem on list distinctness \cite{Ope26} a superlinear bound in the worst case, for all large $N$. Zamir \cite{Zam26} announced the same consequence, and Zhou \cite[Theorem~7.17]{Zho26} gives an account of it. Two companion notes also go further than we do, with results that hold only for extraordinarily long inputs. In one, the cutting argument of Section~\ref{sec:cut} is developed further and reaches $5.23N$ \cite{note-beyond-five-n-gates}. In the other, diagonalization proves a superlinear bound \cite{note-p-needs-superlinear-circuits}. No proof in this paper depends on any companion note.
-
+Our main result (proved in Theorem~\ref{thm:pi41-main} of Section~\ref{unconditional-key-agreement-concrete:sec:params}) is that the explicit protocol $\Pi_{41}$ specified in Section~\ref{unconditional-key-agreement-concrete:sec:protocol} and Section~\ref{unconditional-key-agreement-concrete:sec:params} has $128$-bit keys that agree for every value of the coins, has exact size $2{,}199{,}016{,}409{,}099 \le 2^{41}$, and has gap $\rho = 10039/10000$ at size bound $2^{41}$ and advantage $2^{-40}$.
 
 
 %% ---- protocol.tex ----
 \section{Specification}\label{unconditional-key-agreement-concrete:sec:protocol}
-Below we give a precise version of the protocol from Section~\ref{sec:stages}. It begins with Alice sending a public string $t$ and a seed $\sigma_0$. After each party has made its pass, $K$ stages follow. Most of the detail serves one of three purposes.
+Below we give the complete specification of the protocol architecture (reproduced from crypto note 000088). It begins with Alice sending a public string $t$ and a seed $\sigma_0$. After each party has made its pass, $K$ stages follow. Most of the detail serves one of three purposes.
 \begin{itemize}
 \item \emph{Searching few stored symbols.} A party deals its symbols into piles called \emph{classes}. The dealing is done by a small network of \emph{switches} with secret settings, which routes one of a few neighboring rows to each place in a class.
 \item \emph{Finding matches cheaply.} Since the parties' positions rarely agree and it would be wasteful to compare them row by row, the places of a class are grouped into \emph{buckets}. Within a bucket Alice uses at most four positions (one per stage that will visit it), whereas Bob runs through all positions in a secret order. When Alice names a position, Bob can name a place where he used it. The probability that she also used it there is $1/4$ or $1/2$. They then compare the settings along their two routes to that place and learn whether their symbols came from the same row.
 \item \emph{Keeping the transcript uniform.} Some secrets follow from others that have been disclosed: Bob's order is an affine map, and the routes to different classes share switches. The parties track these dependencies. Rather than send anything that is already determined, they send fresh random bits, in which case that bucket does not contribute to the stage.
 \end{itemize}
-The main parameters are listed in Table~\ref{unconditional-key-agreement-concrete:tab:notation}. Two of them, $g$ and $c_0$, are zero at all sizes below $2^{60}$ and can be ignored on a first reading.
+The main parameters for $\Pi_{41}$ are listed in Table~\ref{unconditional-key-agreement-concrete:tab:notation}. Both $g$ and $c_0$ are zero in $\Pi_{41}$.
 
 \begin{table}[htbp]
 \centering\small
-\begin{tabular}{@{}llll@{}}
+\begin{tabular}{@{}lll@{}}
 \toprule
-symbol & meaning & at size $2^{43}$ & at size $2^{50}$\\
+symbol & meaning & value in $\Pi_{41}$\\
 \midrule
-$r$ & bits per position & $8$ & $10$\\
-$b$ & bits per block & $201$ & $835$\\
-$\lambda$ & blocks per row, and bits per symbol & $29$ & $40$\\
-$2^g$ & rows per unit & $1$ & $1$\\
-$2^{e_{\max}}$ & units per tile & $8$ & $16$\\
-$2^a=2^{c_0+r-g}$ & tiles per group & $256$ & $1024$\\
-$\Gamma$ & number of groups in the public string & $169\,629$ & $489\,067$\\
-$q$ & number of bits in the public string & about $2^{40.88}$ & about $2^{47.93}$\\
-$\mathcal Y$ & classes, a prefix code (word lengths) & $3,3,3,3,2,2$ & $4,4,3,3,3,2,2$\\
-$K$ & stages & $20$ & $27$\\
-$\theta$ & order of independence of the masks & $28$ & $30$\\
+$r$ & bits per position & $8$\\
+$b$ & bits per block & $201$\\
+$\lambda$ & blocks per row, and bits per symbol & $25$\\
+$2^g$ & rows per unit & $1$ ($g=0$)\\
+$2^{e_{\max}}$ & units per tile & $4$ ($e_{\max}=2$)\\
+$2^a=2^{c_0+r-g}$ & tiles per group & $256$ ($a=8, c_0=0$)\\
+$\Gamma$ & number of groups in the public string & $98\,508$\\
+$q$ & number of bits in the public string & $506\,882\,764\,800$ ($\approx 2^{38.88}$)\\
+$\mathcal Y$ & classes, a prefix code (word lengths) & $2,2,2,2$ ($\{00,01,10,11\}$)\\
+$K$ & stages & $14$\\
+$\theta$ & order of independence of the masks & $26$\\
 \bottomrule
 \end{tabular}
-\caption{The main parameters of the protocol, with the values from Section~\ref{unconditional-key-agreement-concrete:sec:params}. The terms are defined in Sections~\ref{unconditional-key-agreement-concrete:sec:block} to~\ref{unconditional-key-agreement-concrete:sec:seeds}.}\label{unconditional-key-agreement-concrete:tab:notation}
+\caption{The main parameters of $\Pi_{41}$, with the complete per-stage values in Section~\ref{unconditional-key-agreement-concrete:sec:params}. The terms are defined in Sections~\ref{unconditional-key-agreement-concrete:sec:block} to~\ref{unconditional-key-agreement-concrete:sec:seeds}.}\label{unconditional-key-agreement-concrete:tab:notation}
 \end{table}
 
 \subsection{The base code}\label{unconditional-key-agreement-concrete:sec:block}
-We met this code in Section~\ref{sec:lookups}. A \emph{position} is a vector $z\in\F_2^r$.
+A \emph{position} is a vector $z\in\F_2^r$.
 
 \begin{definition}[base code]\label{unconditional-key-agreement-concrete:def:block}
 A \emph{base code} is given by $n_{\mathrm f}\ge1$ rooted binary trees, the \emph{formulas}, with $n_\wedge$ inner vertices in all. Each formula has between $2$ and $r-2$ leaves, and each leaf is labeled with a linear form on $\F_2^r$. A \emph{block} $x$ consists of $b=2n_\wedge+1$ bits: a bit $x_0$, and a bit $x_w$ for each vertex $w$ that is not a root.
@@ -716,11 +493,9 @@ U^{\mathrm{hash}}_j={}&f\bigl((\lceil C'/2\rceil-1+\lceil C/C'\rceil)\operatorna
 
 %% ---- plan.tex ----
 \phantomsection\label{sec:plan}%
-The proof follows Sections~\ref{sec:cut} and~\ref{sec:turns}. It opens in Section~\ref{unconditional-key-agreement-concrete:sec:extraction} with the bounded-storage step, in which a stage extracts a uniform seed from entropy in the public string. Section~\ref{unconditional-key-agreement-concrete:sec:kernel} draws Eve's circuit as a cubic graph. We show in Section~\ref{unconditional-key-agreement-concrete:sec:security} that the halves of a suitably colored circuit must take turns, and in Section~\ref{unconditional-key-agreement-concrete:sec:circuit-monotone} that every small circuit is equivalent to a suitably colored one. The numbers are filled in last, in Section~\ref{unconditional-key-agreement-concrete:sec:params}. Two tools unrelated to the protocol, the count of subfunctions and the random cut, are stated where they are used and proved in Part~IV.
+Part~III establishes security. It opens in Section~\ref{unconditional-key-agreement-concrete:sec:extraction} with the bounded-storage step, in which a stage extracts a uniform seed from entropy in the public string. Section~\ref{unconditional-key-agreement-concrete:sec:kernel} draws Eve's circuit as a cubic graph. We show in Section~\ref{unconditional-key-agreement-concrete:sec:security} that the halves of a suitably colored circuit must take turns, and in Section~\ref{unconditional-key-agreement-concrete:sec:circuit-monotone} that every small circuit is equivalent to a suitably colored one. The exact numbers for $\Pi_{41}$ are verified in Section~\ref{unconditional-key-agreement-concrete:sec:params}. Two tools unrelated to the protocol, the count of subfunctions and the random cut, are stated where they are used and proved in Part~IV.
 
-Four of the steps are done by finite computation in integer or rational arithmetic. They cover the entropy that the code loses (Section~\ref{unconditional-key-agreement-concrete:sec:collisions}), the conditions on the parameters (Section~\ref{unconditional-key-agreement-concrete:sec:finite-ranges}), the last case in the count of subfunctions (Lemma~\ref{unconditional-key-agreement-concrete:fb:sub-short}), and the constants of the cut (Lemma~\ref{unconditional-key-agreement-concrete:lem:coefficients} and Section~\ref{unconditional-key-agreement-concrete:sec:monotone-rule}). The programs are in the folder \texttt{code}.
-
-The folder \texttt{lean} holds a proof in Lean~4 \cite{dMU21}, with Mathlib, of Theorems~\ref{thm:explicit}, \ref{thm:fiveN} and~\ref{unconditional-key-agreement-concrete:thm:explicit}. It gives the constants of these theorems and has no hypotheses. It follows our outline, but uses a simpler hard function and a close variant of the protocol, with $19$ stages at size $2^{43}$. Its parameters and its rules for the cut are its own, so it does not check our tables or programs. The attacks of Section~\ref{sec:attacks} are not formalized.
+Four of the steps are done by finite computation in integer or rational arithmetic. They cover the entropy that the $r=8$ base code loses (Section~\ref{unconditional-key-agreement-concrete:sec:collisions}), the exact size, validity, irreducibility, advantage, and security criterion for $\Pi_{41}$ (Section~\ref{unconditional-key-agreement-concrete:sec:params}), the last case in the count of subfunctions (Lemma~\ref{unconditional-key-agreement-concrete:fb:sub-short}), and the constants of the monotone cut (Lemma~\ref{unconditional-key-agreement-concrete:lem:coefficients} and Section~\ref{unconditional-key-agreement-concrete:sec:monotone-rule}). The programs and their expected outputs are in the folder \texttt{code}.
 
 
 
@@ -785,7 +560,7 @@ If the $2n_\wedge$ polynomials $\Omega_w$ are linearly independent over $\F_2$, 
 Suppose that two blocks differ in a bit other than $x_0$, and let $d\ge1$ be the largest $d(w)$ among the vertices $w$ at which they differ. By~\eqref{unconditional-key-agreement-concrete:eq:expansion}, the part of degree $d$ of the difference of their codewords is a non-empty sum of polynomials $\Omega_w$. If they differ only in $x_0$, the difference is $1$.
 \end{proof}
 
-By computation, our codes for $r\ge9$ satisfy this hypothesis. In the case $r=8$, we save gates by using more formulas of the largest size than the hypothesis permits. In each of the $20$ formulas of the code, both children of the root have three leaves in their subtrees. It follows that $b=201$. The linear forms are listed in \texttt{code/protocol/data}.
+In the base code for $r=8$ used by $\Pi_{41}$, we save gates by using more formulas of the largest size than the hypothesis of Lemma~\ref{unconditional-key-agreement-concrete:lem:injective} permits. In each of the $20$ formulas of the code, both children of the root have three leaves in their subtrees. It follows that $b=201$. The linear forms are listed in \texttt{code/protocol/data/blocks.json}.
 
 \begin{lemma}\label{unconditional-key-agreement-concrete:lem:collisions}
 The base code with $r=8$ has $\Upsilon\le0.02$.
@@ -932,7 +707,7 @@ where the product is over the addressed rows and positions of the successful buc
 
 %% ---- kernel.tex ----
 \section{From circuits to cubic multigraphs}\label{unconditional-key-agreement-concrete:sec:kernel}
-The count $N=2(S-q)$ from Section~\ref{sec:cut} is treated rigorously in this section. Along the way we remove an obstacle that the earlier discussion passed over: many inputs may sit on one edge, in which case a random cut does not divide them evenly. The arguments are all independent of the protocol.
+This section converts a circuit of size $S$ on $q'$ inputs into a cubic multigraph on $N=2(S-q'+q_0+1)$ vertices and handles pieces with many inputs so that a random cut divides the inputs evenly. The arguments are all independent of the protocol.
 
 Multigraphs are finite, with loops and parallel edges allowed. Every edge, including a loop, consists of two \emph{half-edges}. A multigraph is \emph{cubic} if each vertex has three half-edges.
 
@@ -1009,7 +784,7 @@ The sum of $\min(k,2)$ over all pieces increases, and the number of inputs stays
 
 %% ---- chain.tex ----
 \section{The halves take turns}\label{unconditional-key-agreement-concrete:sec:security}
-We carry out the argument of Section~\ref{sec:turns} for a circuit equipped with a coloring. Fix valid parameters and let $q'=q+\ell_0$ be the length of $\omega=(\sigma_0,t)$. In keeping with the ideal distribution, we take $(\omega,\msgs)$ to be uniform. By Lemma~\ref{unconditional-key-agreement-concrete:lem:state}, the seeds $\sigma_j$ are functions of $(\omega,\msgs)$.
+We now carry out the alternating-turns induction for a circuit equipped with a coloring. Fix valid parameters and let $q'=q+\ell_0$ be the length of $\omega=(\sigma_0,t)$. In keeping with the ideal distribution, we take $(\omega,\msgs)$ to be uniform. By Lemma~\ref{unconditional-key-agreement-concrete:lem:state}, the seeds $\sigma_j$ are functions of $(\omega,\msgs)$.
 
 \subsection{A condition on the coloring}
 
@@ -1052,7 +827,7 @@ Then, for uniform and independent $\omega$, $\msgs$ and $U\in\bits^{128}$,
 \end{theorem}
 
 \subsection{What one half knows about the other}
-We consider two values of $\omega$ equivalent for stage $j$ if they look the same to the half outside $V_j$, even when it has the gift from Section~\ref{sec:turns}. The strategy in that gift is the function $M_j$ below. The argument uses two facts about the gift. Lemma~\ref{unconditional-key-agreement-concrete:lem:rectangle} shows that it is determined by what the half $V_j$ knew when the previous stage ended. Lemma~\ref{unconditional-key-agreement-concrete:lem:cells} shows that it is short and that most equivalence classes are large as a result.
+We consider two values of $\omega$ equivalent for stage $j$ if they look the same to the half outside $V_j$, even when it is given all earlier values crossing from $V_j$ together with the strategy $M_j$ below. The argument uses two facts about this information. Lemma~\ref{unconditional-key-agreement-concrete:lem:rectangle} shows that it is determined by what the half $V_j$ knew when the previous stage ended. Lemma~\ref{unconditional-key-agreement-concrete:lem:cells} shows that it is short and that most equivalence classes are large as a result.
 
 In this subsection and the next, we work with a fixed choice of circuit graph, times and coloring satisfying~\eqref{unconditional-key-agreement-concrete:eq:surplus}. For each $(\msgs,\mathbf{k})$, we fix functions at the gates according to Definition~\ref{unconditional-key-agreement-concrete:def:wiring}. Note that the objects defined below depend on $(\msgs,\mathbf{k})$. Let $X_j^+=X_j$, except that the output is added to $X_K^+$ if it lies in $V_K$.
 
@@ -1355,126 +1130,98 @@ Thus~\eqref{unconditional-key-agreement-concrete:eq:surplus} holds, and the firs
 
 
 %% ---- parameters.tex ----
-\section{Parameters}\label{unconditional-key-agreement-concrete:sec:params}
-The last thing to do is choose parameters that meet the criterion of Theorem~\ref{unconditional-key-agreement-concrete:thm:criterion-monotone}. A \emph{parameter set} fixes all parameters except the number $\Gamma$ of groups. Within a parameter set, $q$ is proportional to the number of groups. Let $\size(\Gamma)$ be the size~\eqref{unconditional-key-agreement-concrete:eq:size} of the protocol and
+\section{Parameters and proof for \texorpdfstring{$\Pi_{41}$}{Pi\_41}}\label{unconditional-key-agreement-concrete:sec:params}
+We now instantiate Construction~\ref{unconditional-key-agreement-concrete:con:protocol} with a concrete parameter set at size at most $2^{41}$, achieving a proven unconditional gap $\rho = 10039/10000$ at advantage $2^{-40}$.
+
+\subsection{Explicit specification of \texorpdfstring{$\Pi_{41}$}{Pi\_41}}\label{unconditional-key-agreement-concrete:sec:finite-ranges}
+
+The protocol $\Pi_{41}$ is Construction~\ref{unconditional-key-agreement-concrete:con:protocol} (implemented explicitly as a Boolean circuit by Lemma~\ref{unconditional-key-agreement-concrete:lem:size} and \texttt{code/protocol/circuit.py}) with:
+\begin{itemize}
+\item the $r=8$ base code of \texttt{code/protocol/data/blocks.json} ($n_{\mathrm{s}} = 10$ sums, $n_{\mathrm{f}} = 20$ formulas of shape $(3,3)$, $n_\wedge = 100$ inner vertices, block length $b = 201$ bits, entropy loss $\Upsilon \le 1/50$ by Lemma~\ref{unconditional-key-agreement-concrete:lem:collisions});
+\item global parameters
 \[
-\operatorname{len}(\Gamma)=q+\ell_0+\sum_{j=1}^KN_j(\ell^{\mathrm{mask}}_j-c_0)
+r = 8,\quad \lambda = 25,\quad g = 0,\quad c_0 = 0,\quad a = 8,\quad \theta = 26,\quad W = 19,\quad k_1 = 50,\quad d_0 = 14,\quad \kappa = 10,\quad \ell_K = 128;
 \]
-the length of $(\omega,\msgs)$. The main terms of the size are
-\begin{equation}\label{unconditional-key-agreement-concrete:eq:size-main}
-q+\frac{2q}{b}\Bigl(3n_\wedge+n_{\mathrm f}+2\sum_{y\in\mathcal Y}|y|\,2^{-|y|}+2\sum_{j=1}^K2^{-e_j}\Bigr).
-\end{equation}
-Here $|y|$ is the length of the word $y$. These terms count the coins of the public string and, for each party and block, the gates that compute a code bit, route it through the switches and select it in the stages of its class. The sum of the other terms is non-negative, and as $n_{\mathrm f}\ge2$ for our base codes, we get $\size(\Gamma)\ge4q$. Even though a larger $r$ reduces~\eqref{unconditional-key-agreement-concrete:eq:size-main}, it is useful only for larger $q$, since raising $r$ increases the entropy~\eqref{unconditional-key-agreement-concrete:eq:H} that a stage needs.
-
-We divide the sizes $n\ge2^{43}$ into \emph{ranges} $[n_-,n_+)$, and assign to each range a gap $\rho$ and a bound $S_0$ on the number of the adversary's gates per bit of the public string. Below $2^{256}$, the ranges are as listed in Table~\ref{unconditional-key-agreement-concrete:tab:params}. The others are $[2^l,2^{l+1})$ for the integers $l\ge256$ and all have $\rho=1.254$ and $S_0=5.064$.
-
-\begin{proposition}\label{unconditional-key-agreement-concrete:prop:ranges}
-For each range there are a parameter set, computable in time polynomial in $n_-$, and an integer $\Gamma_-\ge1$ with the following properties.
-\begin{enumerate}[label=\textup{(\alph*)}]
-\item $\size(\Gamma_-)\le n_-$ and $\operatorname{len}(\Gamma_-)\le n_-/4$.
-\item If $\Gamma\ge\Gamma_-$, then $\rho\cdot\size(\Gamma+1)\le S_0q$ and $\operatorname{len}(\Gamma+1)\le1.0001\,q$, where $q$ is the length of a public string with $\Gamma$ groups.
-\item If moreover $q\le n_+/4$, then the parameters are valid, and the hypotheses of Theorem~\ref{unconditional-key-agreement-concrete:thm:criterion-monotone} can be satisfied with $S=\lceil S_0q\rceil$ and $\varepsilon+2\varepsilon^{\mathrm{id}}\le2^{-40}$.
-\end{enumerate}
-\end{proposition}
-
-Sections~\ref{unconditional-key-agreement-concrete:sec:finite-ranges} and~\ref{unconditional-key-agreement-concrete:sec:large-ranges} contain the proof of the proposition, written in the notation of Sections~\ref{unconditional-key-agreement-concrete:app:size} and~\ref{unconditional-key-agreement-concrete:sec:extraction}.
-
-\begin{proof}[Proof of Theorem~\ref{unconditional-key-agreement-concrete:thm:ka}]
-Let $\Pi_n$ be the protocol of Lemma~\ref{unconditional-key-agreement-concrete:lem:size} with the parameter set of the range that contains $n$ and the largest $\Gamma$ such that $\size(\Gamma)\le n$. It can be generated in time polynomial in $n$, and its keys agree by Lemma~\ref{unconditional-key-agreement-concrete:lem:correct}. We have $\Gamma\ge\Gamma_-$ and $4q\le n<n_+$, and $\rho n<\rho\cdot\size(\Gamma+1)\le S$. So by Theorem~\ref{unconditional-key-agreement-concrete:thm:criterion-monotone}, all circuits with fewer than $\rho n$ gates satisfy (Unpredictability) and (Indistinguishability), as Definition~\ref{def:gap} requires. Finally, $\rho$ does not decrease from one range to the next.
-\end{proof}
-
-\begin{definition}[the hard function]\label{unconditional-key-agreement-concrete:def:f}
-For $N\ge2^{44}$ take the parameter set that Section~\ref{unconditional-key-agreement-concrete:sec:finite-ranges} or~\ref{unconditional-key-agreement-concrete:sec:large-ranges} gives for the range that contains $4N$, and the largest $\Gamma$ such that $\operatorname{len}(\Gamma)\le N$. On an input of length $N$, the function $f$ reads the first $\operatorname{len}(\Gamma)$ bits as $(\omega,\msgs)$ and outputs the first bit of $\sigma_K$. On inputs of length less than $2^{44}$ it is $0$.
-\end{definition}
-
-\begin{proof}[Proof of Theorem~\ref{unconditional-key-agreement-concrete:thm:lower}]
-In Definition~\ref{unconditional-key-agreement-concrete:def:f} we have $\Gamma\ge\Gamma_-$ and $q\le N<n_+/4$. By Definition~\ref{unconditional-key-agreement-concrete:def:state} and Lemma~\ref{unconditional-key-agreement-concrete:lem:state}, $f$ is computable in polynomial time. For each pair $(N_0,C)$, all ranges from $4N_0$ on have $S_0\ge1.0001\,C$. So $CN<C\operatorname{len}(\Gamma+1)\le S$ for $N\ge N_0$. Fix the inputs on which $f$ does not depend so as to maximize the agreement of a given circuit with $f$, and apply conclusion~(a) of Theorem~\ref{unconditional-key-agreement-concrete:thm:criterion-monotone}.
-\end{proof}
-
-\begin{remark}[an upper bound]\label{unconditional-key-agreement-concrete:rem:upper}
-Given $\sigma_{j-1}$, an adversary can remove the masks of stage $j$, compute the symbols of all rows of each bucket at the addressed position, select the addressed row, and then proceed like the parties. The number of gates for one stage is at most the total number of Bob's nodes in the protocol. Repeated for all stages, this procedure computes the key with at most $Kn\le64n$ gates, with fewer than $7.7n$ at $n=2^{43}$, and with fewer than $10.3n$ at $n=2^{50}$.
-\end{remark}
-
-\subsection{The ranges below \texorpdfstring{$2^{256}$}{2\^{}256}}\label{unconditional-key-agreement-concrete:sec:finite-ranges}
-
-The main parameters are shown in Table~\ref{unconditional-key-agreement-concrete:tab:params}. All these parameter sets have $c_0=0$. The files in \texttt{code/protocol/data} list the other parameters, the formulas of the base codes, the polynomials that define the fields, and the numbers $\chi$ and $\nu$ in~\eqref{unconditional-key-agreement-concrete:eq:H}. As assumed in Section~\ref{unconditional-key-agreement-concrete:app:size}, the polynomials of degrees $m_j$ and $v_j$ are trinomials. For Theorem~\ref{unconditional-key-agreement-concrete:thm:criterion-monotone}, we read $\alpha_j$, $\beta_j$, the ratios $\vartheta_k/q$ and a number $S_1\le1/20$ from the data and take $S^+=S+\lceil S_1q\rceil$.
+\item four length-$2$ classes $\mathcal{Y} = \{00, 01, 10, 11\}$ ($e_{\max} = 2$) with label lists
+\[
+(00,01,10,11),\quad (00,01,10,11),\quad (00,01,1),\quad (1,00,01),
+\]
+giving $K = 14$ stages, every stage having $e_j = 2$ and $e'_j \in \{1, 2\}$;
+\item exact group count $\Gamma = 98{,}508$, so $N_j = \Gamma = 98{,}508$ buckets per stage, row length $L = \lambda b = 5{,}025$ bits, group size $2^{r + e_{\max}} L = 1024 \cdot 5{,}025 = 5{,}145{,}600$ bits, and public string length
+\[
+q = \Gamma \cdot 5{,}145{,}600 = 506{,}882{,}764{,}800\text{ bits}\quad (\approx 63.36\text{\,GB});
+\]
+\item per-stage parameters $(\text{sampler field}, \mu_j, f_j, m_j, v_j, \eta_j, C_j, \chi_j, \nu_j)$ given explicitly in Table~\ref{tab:pi41-stages} and stored identically in \texttt{code/protocol/data/protocol.json}. All fields $\F_{2^{m_j}}$ and $\F_{2^{v_j}}$ are given by irreducible trinomials $X^d + X^k + 1$, and all sampler fields $\F_{2^{w_j}}$ are given by irreducible trinomials ($X^{22}+X+1$ for $w_j=22$ and $X^{21}+X^2+1$ for $w_j=21$).
+\end{itemize}
 
 \begin{table}[htbp]
 \centering\small
-\begin{tabular}{@{}lrrrrrlrrrcrcl@{}}
+\begin{tabular}{@{}rlllrrrrrll@{}}
 \toprule
-$n_-$ & $r$ & $n_{\mathrm f}$ & $n_\wedge$ & $\lambda$ & $g$ & $\mathcal Y$ & $K$ & $\theta$ & $\kappa$ & row & $Q$ & $S_0$ & $\rho$\\
+$j$ & class & label & sampler poly & $\mu_j$ & $f_j$ & $(m_j, k_m)$ & $(v_j, k_v)$ & $\eta_j$ & $\log_3 C_j$ & $(\chi_j, \nu_j)$\\
 \midrule
-$2^{43}$ & $8$ & $20$ & $100$ & $29$ & $0$ & $3^{4}\,2^{2}$ & $20$ & $28$ & $10$ & $1$ & $8$ & $4.6479$ & $1.070$\\
-$2^{44}$ & $8$ & $20$ & $100$ & $37$ & $0$ & $4^{2}\,3^{3}\,2^{2}$ & $22$ & $28$ & $11$ & $1$ & $9$ & $4.7050$ & $1.086$\\
-$2^{45}$ & $9$ & $45$ & $222$ & $20$ & $0$ & $3^{2}\,2^{3}$ & $20$ & $28$ & $10$ & $1$ & $9$ & $4.7030$ & $1.100$\\
-$2^{46}$ & $9$ & $45$ & $222$ & $26$ & $0$ & $4^{2}\,3^{3}\,2^{2}$ & $24$ & $28$ & $11$ & $1$ & $11$ & $4.7484$ & $1.112$\\
-$2^{47}$ & $9$ & $45$ & $222$ & $33$ & $0$ & $4^{2}\,3^{3}\,2^{2}$ & $25$ & $28$ & $11$ & $2$ & $8$ & $4.8073$ & $1.127$\\
-$2^{48}$ & $10$ & $72$ & $417$ & $18$ & $0$ & $4^{2}\,3^{3}\,2^{2}$ & $27$ & $26$ & $11$ & $2$ & $9$ & $4.8107$ & $1.141$\\
-$2^{49}$ & $10$ & $72$ & $417$ & $28$ & $0$ & $4^{2}\,3^{3}\,2^{2}$ & $27$ & $28$ & $11$ & $2$ & $10$ & $4.8423$ & $1.150$\\
-$2^{50}$ & $10$ & $72$ & $417$ & $40$ & $0$ & $4^{2}\,3^{3}\,2^{2}$ & $27$ & $30$ & $12$ & $2$ & $10$ & $4.8633$ & $1.156$\\
-$2^{51}$ & $11$ & $108$ & $722$ & $23$ & $0$ & $4^{2}\,3^{3}\,2^{2}$ & $28$ & $28$ & $10$ & $2$ & $13$ & $4.8547$ & $1.163$\\
-$2^{52}$ & $11$ & $108$ & $722$ & $32$ & $0$ & $5^{2}\,4^{3}\,3^{2}\,2^{2}$ & $32$ & $28$ & $12$ & $2$ & $14$ & $4.8774$ & $1.169$\\
-$2^{54}$ & $12$ & $156$ & $1187$ & $24$ & $0$ & $5^{2}\,4^{3}\,3^{2}\,2^{2}$ & $33$ & $28$ & $12$ & $2$ & $14$ & $4.8844$ & $1.178$\\
-$2^{58}$ & $13$ & $204$ & $1751$ & $30$ & $0$ & $5^{4}\,4^{2}\,3^{4}\,2^{1}$ & $44$ & $28$ & $12$ & $3$ & $1$ & $4.9457$ & $1.1984$\\
-$2^{60}$ & $14$ & $296$ & $2810$ & $18$ & $1$ & $5^{4}\,4^{2}\,3^{4}\,2^{1}$ & $44$ & $26$ & $12$ & $3$ & $1$ & $4.9656$ & $1.2077$\\
-$2^{64}$ & $16$ & $175$ & $2140$ & $21$ & $1$ & $5^{4}\,4^{2}\,3^{2}\,2^{2}$ & $40$ & $26$ & $12$ & $3$ & $1$ & $4.9778$ & $1.2172$\\
-$2^{67}$ & $17$ & $209$ & $2762$ & $25$ & $1$ & $6^{2}\,5^{3}\,4^{4}\,3^{3}\,2^{1}$ & $52$ & $28$ & $13$ & $4$ & $1$ & $5.0005$ & $1.2249$\\
-$2^{72}$ & $19$ & $233$ & $3327$ & $36$ & $1$ & $6^{2}\,5^{3}\,4^{2}\,3^{4}\,2^{1}$ & $48$ & $32$ & $14$ & $4$ & $1$ & $5.0180$ & $1.2315$\\
-$2^{80}$ & $23$ & $429$ & $7818$ & $20$ & $1$ & $6^{2}\,5^{3}\,4^{2}\,3^{4}\,2^{1}$ & $48$ & $28$ & $14$ & $5$ & $1$ & $5.0407$ & $1.2424$\\
-$2^{87}$ & $26$ & $631$ & $13371$ & $24$ & $1$ & $6^{2}\,5^{3}\,4^{2}\,3^{4}\,2^{1}$ & $48$ & $26$ & $15$ & $5$ & $1$ & $5.0607$ & $1.2500$\\
-$2^{100}$ & $32$ & $1162$ & $31556$ & $36$ & $1$ & $6^{2}\,5^{3}\,4^{2}\,3^{4}\,2^{1}$ & $48$ & $22$ & $0$ & $5$ & $1$ & $5.0629$ & $1.2540$\\
-$2^{160}$ & $32$ & $1162$ & $31556$ & $128$ & $0$ & $4^{12}\,3^{2}$ & $56$ & $4$ & $0$ & $5$ & $1$ & $5.0629$ & $1.2540$\\
+1  & 00 & 00 & $X^{22}+X+1$   & 11 & 6 & $(401,152)$ & $(414,13)$  & 67 & 7 & $(21.625, 207.79)$\\
+2  & 00 & 01 & $X^{22}+X+1$   & 11 & 6 & $(401,152)$ & $(414,13)$  & 67 & 7 & $(21.625, 207.79)$\\
+3  & 00 & 10 & $X^{22}+X+1$   & 11 & 6 & $(401,152)$ & $(414,13)$  & 67 & 7 & $(21.75, 207.04)$\\
+4  & 00 & 11 & $X^{22}+X+1$   & 11 & 6 & $(401,152)$ & $(414,13)$  & 67 & 7 & $(22.0, 205.56)$\\
+5  & 01 & 00 & $X^{22}+X+1$   & 11 & 6 & $(401,152)$ & $(414,13)$  & 67 & 7 & $(21.625, 207.79)$\\
+6  & 01 & 01 & $X^{22}+X+1$   & 11 & 6 & $(401,152)$ & $(414,13)$  & 67 & 7 & $(21.625, 207.79)$\\
+7  & 01 & 10 & $X^{22}+X+1$   & 11 & 6 & $(401,152)$ & $(414,13)$  & 67 & 7 & $(21.75, 207.04)$\\
+8  & 01 & 11 & $X^{22}+X+1$   & 11 & 6 & $(394,135)$ & $(414,13)$  & 67 & 7 & $(22.0, 202.85)$\\
+9  & 10 & 00 & $X^{22}+X+1$   & 11 & 6 & $(391,28)$  & $(414,13)$  & 67 & 7 & $(21.625, 203.86)$\\
+10 & 10 & 01 & $X^{22}+X+1$   & 11 & 6 & $(383,90)$  & $(414,13)$  & 67 & 7 & $(21.625, 200.71)$\\
+11 & 10 & 1  & $X^{21}+X^2+1$ & 5  & 5 & $(449,134)$ & $(342,125)$ & 66 & 7 & $(21.75, 201.24)$\\
+12 & 11 & 1  & $X^{21}+X^2+1$ & 5  & 5 & $(425,12)$  & $(342,125)$ & 66 & 7 & $(21.625, 194.04)$\\
+13 & 11 & 00 & $X^{22}+X+1$   & 11 & 4 & $(332,89)$  & $(276,63)$  & 66 & 7 & $(21.625, 143.89)$\\
+14 & 11 & 01 & $X^{22}+X+1$   & 11 & 2 & $(161,18)$  & $(183,56)$  & 64 & 7 & $(21.75, 75.64)$\\
 \bottomrule
 \end{tabular}
-\caption{The ranges below $2^{256}$; each ends where the next begins. In the column $\mathcal Y$, the entry $e^k$ stands for $k$ words of length $e$. The column ``row'' gives the row of Table~\ref{unconditional-key-agreement-concrete:tab:rules} from which $c$ and $\Lambda$ are taken; the columns $r$ to $\kappa$ are as in Section~\ref{unconditional-key-agreement-concrete:sec:protocol}, and $Q$ as in Section~\ref{unconditional-key-agreement-concrete:sec:circuit-monotone}.}\label{unconditional-key-agreement-concrete:tab:params}
+\caption{Stage parameters of $\Pi_{41}$, matching \texttt{code/protocol/data/protocol.json}.}\label{tab:pi41-stages}
 \end{table}
 
-The programs in \texttt{code/protocol} verify that the polynomials are irreducible and that the base codes with $r\ge9$ satisfy the hypothesis of Lemma~\ref{unconditional-key-agreement-concrete:lem:injective}, so that $\Upsilon=0$. They proceed by Gaussian elimination for $r\le17$; for larger $r$, all leaves are labeled with coordinates and the $\Omega_w$ are different monomials. We appeal to Lemma~\ref{unconditional-key-agreement-concrete:lem:collisions} for $r=8$. The following steps reduce the other claims of Proposition~\ref{unconditional-key-agreement-concrete:prop:ranges} to inequalities at two values of $\Gamma$ for each range. The inequalities are verified in rational arithmetic, with square roots, logarithms and exponentials replaced by rational bounds.
+For Theorem~\ref{unconditional-key-agreement-concrete:thm:criterion-monotone}, we use Row~1 of Table~\ref{unconditional-key-agreement-concrete:tab:rules} ($c = 0.129957$, $\Lambda = 2.47\cdot 10^7$), $Q = 8$, $S_1 = 0.014655$, and exact rationals $\vartheta_k/q$, $\alpha_j = 1/\mathrm{inverse\_alpha}_j$, $\beta_j = \mathrm{ten\_beta}_j / 10$ given in \texttt{code/protocol/data/protocol.json}:
+\begin{align*}
+(\vartheta_1/q, \dots, \vartheta_8/q) &= (0.000027, 0.000603, 0.004201, 0.008271, 0.013351, 0.019485, 0.027048, 0.036536),\\
+(\alpha_1^{-1}, \dots, \alpha_{14}^{-1}) &= (316, 287, 261, 238, 216, 197, 179, 163, 148, 135, 123, 104, 77, 57),\\
+(10\beta_1, \dots, 10\beta_{14}) &= (60, 58, 56, 54, 52, 50, 48, 46, 44, 42, 40, 38, 36, 34).
+\end{align*}
 
-\step{1}{the size} Replace each ceiling $\lceil x\rceil$ in~\eqref{unconditional-key-agreement-concrete:eq:size} that depends on $\Gamma$, including those in $N'_j$, $N''_j$ and $d_j$, by $x+1$. This produces positive rationals $A_0$ and $A_1$ with $\size(\Gamma)\le A_1\Gamma+A_0$ for all $\Gamma$. Take $\Gamma_-=\lfloor(n_--A_0)/A_1\rfloor$. The ratios of $A_1(\Gamma+1)+A_0$ and of $\operatorname{len}(\Gamma+1)$ to $q$ decrease with $\Gamma$, so it suffices to use this bound for the size and check (a) and (b) at $\Gamma_-$.
+\subsection{Exact verification of Claims 0 and 1}\label{unconditional-key-agreement-concrete:sec:large-ranges}
 
-\step{2}{validity and advantage} Validity and the bound $2^{-40}$ are checked at the largest $\Gamma$ with $q\le n_+/4$. They follow for smaller values, because the conditions of Definition~\ref{unconditional-key-agreement-concrete:def:valid} remain true when $\Gamma$ is decreased, and $\varepsilon_j$, $\varepsilon^{\mathrm{ov}}_j$ and $\varepsilon^{\mathrm{id}}$ are non-decreasing in $\Gamma$.
-
-\step{3}{the criterion} The numbers $\delta_j$ do not depend on $\Gamma$, and the ratios of $H_j$, $\ell_0$, $\Delta_j$ and $s_j$ to $q$ are non-increasing in $\Gamma$. Thus the values at $\Gamma_-$ determine numbers $\bar E_j$ such that $E_j=\bar E_jq$ can be used everywhere in the range. Similarly, using the bounds $S+S_1q\le S^+\le(S_0+S_1)q+2$ and $\log S\le\log n_++1$ in~\eqref{unconditional-key-agreement-concrete:eq:theta-monotone} and~\eqref{unconditional-key-agreement-concrete:eq:xi-monotone}, we find numbers $\bar\Xi_{j,k}$ such that $\Xi_{j,k}\ge\bar\Xi_{j,k}q$ everywhere in the range. For each $k$, start from $\bar y_{K+1}=\bar y_K=0$ and obtain $\bar y_{j-1}$ by rounding down $\bar y_j+(\bar\Xi_{j,k}+\gamma_j\bar y_j-2\bar E_j)/\varphi_j$. The programs check that
-\begin{gather*}
-\alpha_j\le c/6,\qquad\delta_j\le1/20,\qquad\bar E_j\le1/2,\qquad\bar E_K-\delta_K/2\le(1-4\delta_K)S_1,\\
-\bar y_{j-1}\ge\bar y_j,\qquad2\bar E_j\le\bar\Xi_{j,k}+\gamma_j\min(\bar y_{j+1},S_0),
-\end{gather*}
-and that $S_0q>q'$ and $\bar y_0q\ge S_0q+1+0.26q'$ at $\Gamma_-$. Then the hypotheses of Theorem~\ref{unconditional-key-agreement-concrete:thm:criterion-monotone} hold with $y_j=\bar y_jq$ in the whole range.
-
-\begin{remark}[the sizes $2^{43}$ and $2^{50}$]\label{unconditional-key-agreement-concrete:rem:example}
-The protocol $\Pi_n$ for $n=2^{43}$ has $\Gamma=169\,629$ groups, $20$ stages, seeds of at most $2187$ bits, at most $107$ messages and a transcript of approximately $0.230n$ bits. Alice has about $2.672q$ nodes, including the $q$ coins of the public string, and Bob has about $1.672q$. Of the total, $4.301q$ is due to the main terms~\eqref{unconditional-key-agreement-concrete:eq:size-main}. The adversary needs $4.647q$ gates, around $2.8$ times the number of gates of either party. In the criterion, $S_1\approx0.004$, $\vartheta_Q\approx0.021q$, $\Theta_0\approx0.001q$ and $\Xi_{K,1}\approx0.049q$. The numbers $\bar E_j$ are between $0.022$ and $0.05$ if $e_j=3$, and between $0.006$ and $0.019$ if $e_j=2$. Though a stage with larger $e_j$ requires more entropy, it comes earlier, where the term $\gamma_jy_j$ in~\eqref{unconditional-key-agreement-concrete:eq:criterion-monotone} is larger.
-
-For $n=2^{50}$, there are $489\,067$ groups, $27$ stages and at most $149$ messages. The number of nodes is approximately $2.604q$ for Alice and $1.603q$ for Bob. The adversary requires $4.863q$ gates, about $3.0$ times as many as either party.
-\end{remark}
-
-\subsection{The ranges from \texorpdfstring{$2^{256}$}{2\^{}256} on}\label{unconditional-key-agreement-concrete:sec:large-ranges}
-
-For the range $[2^l,2^{l+1})$ take the last base code of Table~\ref{unconditional-key-agreement-concrete:tab:params}, which has $n_{\mathrm s}=0$, and
-\begin{gather*}
-r=32,\quad\lambda=128,\quad g=0,\quad c_0=\lfloor l/3\rfloor-32,\quad\mathcal Y=\bits^4,\\
-\theta=2,\quad W=l,\quad\kappa=0,\quad d_0=1,\quad k_1=60 .
-\end{gather*}
-Each class has the labels $00,01,10,11$. Thus $a=\lfloor l/3\rfloor$, $L=8\,078\,464$, $K=64$ and $N_j=\Gamma$. In every stage, omitting the index $j$, let $\mu=1$, $f=7$ and $\eta=l+70$, let $C$ be the least power of $3$ above $2^l$, and let $w=m=v$ be the least number of the form $2\cdot3^h$ that is at least $16l$; so $m<48l$. The field $\F_{2^m}$ is given by $X^m+X^{m/2}+1$. This cyclotomic polynomial is irreducible because $2$ is a primitive root modulo every power of $3$. By~\eqref{unconditional-key-agreement-concrete:eq:seed-length}, $\ell^{\mathrm{mask}}_j=2a+10\le l$ and $\ell_j\le6m$. Let $\Gamma_-$ be the least $\Gamma$ with $q\ge2^l/5$, and let $\Gamma\ge\Gamma_-$.
-
-\step{1}{the size} With $\operatorname{dec}(a-1)\le2^a$, the terms of~\eqref{unconditional-key-agreement-concrete:eq:size} that have a factor $2^a$ contribute, in addition to $q$, at most
+\begin{proposition}\label{unconditional-key-agreement-concrete:prop:ranges}
+For the protocol $\Pi_{41}$ specified in Section~\ref{unconditional-key-agreement-concrete:sec:finite-ranges} with $\Gamma = 98{,}508$:
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item The parameters are valid (Definition~\ref{unconditional-key-agreement-concrete:def:valid}), all $14$ distinct field polynomials are irreducible over $\F_2$, and all $m_j, v_j$ polynomials are trinomials.
+\item The exact size~\eqref{unconditional-key-agreement-concrete:eq:size} of $\Pi_{41}$ (counting every gate and coin of both parties together) is
 \[
-2U+4(4\lambda+4r+7)+3r+8(2\lambda+9)=24\,537\,284<3.0374L
+\size(\Pi_{41}) = 1{,}352{,}807{,}243{,}869 + 846{,}209{,}165{,}230 = 2{,}199{,}016{,}409{,}099 \le 2^{41} = 2{,}199{,}023{,}255{,}552.
 \]
-nodes for each row of the public string. Since $\operatorname{kar}(m)\le m^2$ and $\operatorname{mul}(m)\le4m^2$, the other terms contribute at most $2^{10}l^3$ nodes for each of the $2^{-a}q/L$ buckets and at most $2^{l/2+26}l^2$ further nodes. This is less than $2^{-60}q$, and so are $\ell_0$, the length of $\msgs$ and the length of one group. Hence $\size(\Gamma+1)\le4.0375q$, and (a) and (b) follow because $1.254\cdot4.0375<5.064$.
+\item The advantage bound satisfies $\varepsilon + 2\varepsilon^{\mathrm{id}} \le 2^{-40.0282} < 2^{-40}$.
+\item With the exact integer threshold $S = \lceil (10039/10000)\cdot 2^{41}\rceil = 2{,}207{,}599{,}446{,}249$ and $S^+ = S + \lceil S_1 q \rceil = 2{,}215{,}027{,}813{,}168$, all hypotheses of Theorem~\ref{unconditional-key-agreement-concrete:thm:criterion-monotone} hold.
+\end{enumerate}
+\end{proposition}
 
-\step{2}{validity and advantage} Now let $q\le2^{l-1}$. The parameters are valid, since $d_jm\le\lambda\Gamma+m\le q\le2C/3$. We have $T_j\le6m+43$, and we take $\chi=\lambda+r$ and $\nu=2^{50}l$. For $k\le l$ and $x=(T_j+k)/\chi\le2l$ we have $\operatorname{tail}^-(\nu,x)\le\nu/(\nu-x)^2<2^{-57}$. Moreover $\varepsilon^{\mathrm{ov}}_j=0$, and $\varepsilon^{\mathrm{id}}$, $\varepsilon'_j$ and $84\cdot2^{T_j}\varepsilon''_j$ are below $2^{-60}$. So $\varepsilon_j<2^{-56}$ by~\eqref{unconditional-key-agreement-concrete:eq:eps}, and $\varepsilon+2\varepsilon^{\mathrm{id}}<2^{-41}$.
+\begin{proof}
+The program \texttt{code/protocol/check\_protocol.py} verifies parts (a) to (d) directly at $\Gamma = 98{,}508$ in exact integer and rational arithmetic, using Rabin's irreducibility test over $\F_2$ for all field polynomials, the Row~1 constants $(c, \Lambda) = (129957/10^6, 2.47\cdot 10^7)$ verified by \texttt{code/monotone}, and the $r = 8$ collision bound $\Upsilon \le 1/50$ verified by \texttt{code/collisions}. Every transcendental or irrational quantity is replaced by a rational bound in the safe direction:
+\begin{itemize}
+\item $\sqrt{x}$ is bounded above by $(\lfloor \sqrt{4^{120} x}\rfloor + 1)/2^{120}$;
+\item $\exp(x)$ for $x \ge 0$ is bounded below by truncating $\sum_{k=0}^{98} x^k/k!$ ($99$ terms) with each successive term recursively floored to a multiple of $2^{-120}$;
+\item $\log_2(e) < 1.4427$, and $\log_2 S \le \lceil \log_2 S \rceil \le \mathrm{bit\_length}(S)$;
+\item $\log_2 M(k_0, \chi)$ is bounded above via the truncated geometric tail bound of \texttt{lg\_M\_above} using $2^{\chi} \ge \lfloor (2^{\lfloor 8\chi\rfloor})^{1/8}\rfloor$;
+\item each $E_j$ is rounded up to a multiple of $2^{-120}$ so~\eqref{unconditional-key-agreement-concrete:eq:entropy-monotone} holds strictly, $\Theta_0$ is rounded up so each computed $\Xi_{j,k}$ is a valid lower bound on~\eqref{unconditional-key-agreement-concrete:eq:xi-monotone}, and each $y_{j-1}$ is rounded down from $y_j + (\Xi_{j,k} + \gamma_j y_j - 2E_j)/\varphi_j$ so both inequalities of~\eqref{unconditional-key-agreement-concrete:eq:criterion-monotone} hold verbatim.
+\end{itemize}
+At $\Gamma = 98{,}508$, the program verifies $\size(\Pi_{41}) = 2{,}199{,}016{,}409{,}099 \le 2^{41}$ (with $\size(\Pi_{41})/q \approx 4.338314$, $\ell_0 = 1959$ bits, transcript length $506{,}912{,}910{,}207$ bits, at most $57$ messages), $\varepsilon + 2\varepsilon^{\mathrm{id}} \le 2^{-40.0282} \le 2^{-40}$, $\Theta_0/q \approx 0.003608$, $\Xi_{14,1}/q \approx 0.117361$, and $\min_{1\le k\le 8} y_0/q \approx 4.621898 \ge (S + 0.26 q')/q \approx 4.615247$. The exact output is recorded in \texttt{code/protocol/expected/check\_protocol.txt}. In addition, \texttt{code/protocol/test\_circuit.py} builds and executes seven toy instances (including example 6, which uses the exact four-class, 14-stage structure of $\Pi_{41}$ with $128$-bit keys) and confirms exact agreement with formula~\eqref{unconditional-key-agreement-concrete:eq:size}, the transcript length, the message bound, and key agreement.
+\end{proof}
 
-\step{3}{the criterion} In~\eqref{unconditional-key-agreement-concrete:eq:M} we have $k_0\le4$ and $R(k_0+k)\ge k_0$, so $M(k_0,\chi)\le(1+2^{-r})^{2^r}<4$. Further,
-\[
-\Upsilon=0,\qquad\nu\chi/p_j\le2^{a+100}l,\qquad\delta_j\le19\cdot2^{-a},\qquad\Delta_j\le2^{7-a}q,\qquad s_j\le2^{-a}q .
-\]
-As $2/L<3\cdot10^{-7}$, we can take $E_j=10^{-6}q$ and $S^+=S+\lceil2E_K\rceil$. Take row~5 of Table~\ref{unconditional-key-agreement-concrete:tab:rules}, which has $0.122\le c\le0.123$ and $\Lambda<2^{61}$, and put $Q=1$, $\vartheta_1=10^{-6}q$, $\alpha_j=10^{-3}$ and $\beta_j=0$. Then $\gamma_j>0.15$, $\varphi_j<0.7$ and $\Theta_{j,1}+\log S+2\le2\cdot10^{-6}q$. So
-\[
-\Xi_{j,1}\ge(1-0.246\cdot4.06401-2\cdot10^{-6})\,q>10^{-4}q .
-\]
-For $0\le j\le K$ put $y_j=10^{-4}(1.19^{K-j}-1)q$. Then $\varphi_j(y_{j-1}-y_j)<0.133(y_j+10^{-4}q)$ and $y_0>6q$, and~\eqref{unconditional-key-agreement-concrete:eq:criterion-monotone} holds. This completes the proof of Proposition~\ref{unconditional-key-agreement-concrete:prop:ranges}.\qed
+\begin{theorem}[Claims 0 and 1]\label{thm:pi41-main}
+The explicit protocol $\Pi_{41}$ satisfies the model of Definitions~\ref{def:circuit}--\ref{def:protocol} with $128$-bit keys that agree for every value of the coins, has exact size $2{,}199{,}016{,}409{,}099 \le 2^{41}$, and has gap $\rho = 10039/10000$ at size bound $2^{41}$ and advantage $2^{-40}$: no Boolean circuit over the full binary basis with fewer than $(10039/10000)\cdot 2^{41}$ gates, given the complete transcript of $\Pi_{41}$, predicts any single bit of the key with probability above $1/2 + 2^{-40}$ or distinguishes $(T, K)$ from $(T, U)$ (with $U \in \bits^{128}$ uniform and independent) with advantage above $2^{-40}$.
+\end{theorem}
+
+\begin{proof}
+By Proposition~\ref{unconditional-key-agreement-concrete:prop:ranges}(a)--(b), the parameters are valid and Lemma~\ref{unconditional-key-agreement-concrete:lem:size} implements $\Pi_{41}$ as an explicit Boolean circuit protocol of exact size $2{,}199{,}016{,}409{,}099 \le 2^{41}$ whose public nodes are exactly the bits of $(\omega, \msgs)$. By Lemma~\ref{unconditional-key-agreement-concrete:lem:correct}, $K_A = K_B$ for every value of the coins. This establishes Claim~0.
+
+For Claim~1, every Boolean circuit with fewer than $(10039/10000)\cdot 2^{41}$ gates has fewer than $S = \lceil (10039/10000)\cdot 2^{41}\rceil = 2{,}207{,}599{,}446{,}249$ gates (verified exactly as $10039 \cdot 2^{41} \le 10000 \cdot S$). By Proposition~\ref{unconditional-key-agreement-concrete:prop:ranges}(c)--(d) and Theorem~\ref{unconditional-key-agreement-concrete:thm:criterion-monotone}(b), every such circuit satisfies both (Unpredictability) and (Indistinguishability) with advantage at most $\varepsilon + 2\varepsilon^{\mathrm{id}} \le 2^{-40}$.
+\end{proof}
 
 
 \clearpage
@@ -1482,7 +1229,7 @@ For $0\le j\le K$ put $y_j=10^{-4}(1.19^{K-j}-1)q$. Then $\varphi_j(y_{j-1}-y_j)
 
 %% ---- subfunctions.tex ----
 \section{Three gates hold at most two bits}\label{sec:smallest-subfunctions}
-We come to the proof of Lemma~\ref{unconditional-key-agreement-concrete:lem:subfunctions}: a circuit with $D$ gates and $w$ outputs has at most $2^{2D/3+w}$ subfunctions. The trees of Section~\ref{sec:lookups} not only show that the constant $2/3$ cannot be improved but also suggest why it holds. A gate can take in a parameter by XOR or by AND. Two XORs in a row hold no more than one, and an AND with a parameter can erase everything before it. These limitations mean that a circuit can hold many bits only if it spends a third of its gates on joining wires together.
+We come to the proof of Lemma~\ref{unconditional-key-agreement-concrete:lem:subfunctions}: a circuit with $D$ gates and $w$ outputs has at most $2^{2D/3+w}$ subfunctions. The formula trees of Definition~\ref{unconditional-key-agreement-concrete:def:block} not only show that the constant $2/3$ cannot be improved but also suggest why it holds. A gate can take in a parameter by XOR or by AND. Two XORs in a row hold no more than one, and an AND with a parameter can erase everything before it. These limitations mean that a circuit can hold many bits only if it spends a third of its gates on joining wires together.
 
 We argue by induction, using a potential function. We split the parameters into cases, simplify the circuit in each case, and check that the sum of the potentials of the simpler circuits is at most the old potential. The notation is meant for this section only. A \emph{literal} of a wire $u$ is $u$ or $u+1$.
 

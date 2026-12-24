@@ -207,41 +207,7 @@ def message_bound(p):
     return 1 + sum(2 + 2 * ((s.e + 1) // 2) for s in p.stages)
 
 
-def large_parameters(log_n):
-    """The parameters for 2^log_n <= n < 2^(log_n + 1), where log_n >= 256."""
-    degree = 2
-    while degree < 16 * log_n:
-        degree *= 3
-    log3_C = 0
-    while 3 ** log3_C < 2 ** log_n:
-        log3_C += 1
-    field = [degree, degree // 2]
-    stage = {"sampler_field": field + [0], "mu": 1, "f": 7, "m": field, "v": field,
-             "eta": log_n + 70, "log3_C": log3_C, "chi": 160, "nu": 2 ** 50 * log_n}
-    return Parameters({"r": 32, "lambda": 128, "g": 0, "c0": log_n // 3 - 32,
-                       "classes": [format(i, "04b") for i in range(16)], "theta": 2,
-                       "W": log_n, "k1": 60, "d0": 1, "kappa": 0, "key_bits": 128,
-                       "stages": [stage] * 64})
-
-
-def interval(data):
-    """The ends of a range of sizes."""
-    return tuple(2 ** x for x in data["lg_range"])
-
-
-def member(n):
-    """The parameters and the number of groups of the protocol of size at most n."""
-    if n < 2 ** 43:
-        raise ValueError("n must be at least 2^43")
-    if n >= 2 ** 256:
-        p = large_parameters(n.bit_length() - 1)
-    else:
-        p = Parameters(next(data for data in load("ranges.json") if n < interval(data)[1]))
-    low, high = 1, n
-    while low < high:  # the size increases with the number of groups
-        middle = (low + high + 1) // 2
-        if size(p, middle) <= n:
-            low = middle
-        else:
-            high = middle - 1
-    return p, low
+def protocol():
+    """The explicit protocol Pi_41 of data/protocol.json and its number of groups."""
+    data = load("protocol.json")
+    return Parameters(data), data["Gamma"]

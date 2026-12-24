@@ -1,0 +1,11 @@
+Protocol Pi_41: r = 8, lambda = 25, b = 201, K = 14 stages, Gamma = 98508 groups, <= 57 messages
+  r = 8 base code: 10 sums, 20 formulas, 100 inner vertices, b = 201, upsilon <= 0.02 (see ../collisions)
+  14 distinct field polynomials: all irreducible
+  public string q = 506882764800 bits (63.36 GB), first seed = 1959 bits, transcript = 506912910207 bits
+  Alice = 1352807243869 nodes (2.66888 q), Bob = 846209165230 nodes (1.66944 q)
+  exact size = 2199016409099 nodes (4.338314 q) <= 2^41 = 2199023255552
+  advantage <= 2^-40.0282 <= 2^-40
+  gap rho = 10039/10000 (1.003900), threshold S = 2207599446249 (4.355247 q), S^+ = 2215027813168 ((S^+-S)/q = 0.014655)
+  Theta_0/q = 0.003608, Xi_{K,1}/q = 0.117361, min(y_0)/q = 4.621898 >= needed/q = 4.615247
+  E_j/q: 0.03738 0.03939 0.04144 0.04562 0.03944 0.04141 0.04345 0.04711 0.03773 0.03925 0.02340 0.02061 0.03096 0.02069
+All conditions hold.

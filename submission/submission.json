@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "title": "Note 000088 at size 2^43: gap 107/100",
+  "title": "Unconditional key agreement at size 2^41: gap 10039/10000",
   "claims": [
     {
-      "statement": "Let Pi be the key-agreement protocol of crypto note 000088 (Construction 8.6, reproduced in proof.md) with the parameter set for the size range containing 2^43 given in code/protocol/data/ranges.json and code/protocol/data/blocks.json, and with the largest number of groups Gamma for which its size is at most 2^43. Pi is a protocol in the model of the rules: a single Boolean circuit over the full binary basis whose inputs are uniform coins, with every node owned by Alice or Bob, and 128-bit keys K_A and K_B with K_A = K_B for every value of the coins. Its size, the number of gates and coins of both parties together, is at most 2^43.",
+      "statement": "Let Pi_41 be the explicit key-agreement protocol of Construction 8.6 (reproduced in proof.md) instantiated with the parameter set in code/protocol/data/protocol.json (r = 8, lambda = 25, g = 0, c_0 = 0, theta = 26, W = 19, k_1 = 50, d_0 = 14, kappa = 10, classes {00, 01, 10, 11}, K = 14 stages, and Gamma = 98508 groups) and the r = 8 base code in code/protocol/data/blocks.json. Pi_41 is a protocol in the model of the rules: a single Boolean circuit over the full binary basis whose inputs are uniform coins, with every node owned by Alice or Bob, and 128-bit keys K_A and K_B satisfying K_A = K_B for every value of the coins. Its exact size, counting every gate and coin of both parties together, is 2199016409099 <= 2^41.",
       "score": {
-        "numerator": "43",
+        "numerator": "41",
         "denominator": "1"
       },
       "evidence": [
@@ -25,16 +25,14 @@
         "code/monotone/recursion.c",
         "code/monotone/rules.json",
         "code/monotone/rules.py",
-        "code/protocol/check_algebra.py",
-        "code/protocol/check_ranges.py",
+        "code/monotone/run.sh",
+        "code/protocol/README.md",
+        "code/protocol/check_protocol.py",
         "code/protocol/circuit.py",
-        "code/protocol/costs.py",
         "code/protocol/data/blocks.json",
-        "code/protocol/data/ranges.json",
+        "code/protocol/data/protocol.json",
         "code/protocol/data/toys.json",
-        "code/protocol/expected/check_algebra.txt",
-        "code/protocol/expected/check_ranges.txt",
-        "code/protocol/expected/costs.txt",
+        "code/protocol/expected/check_protocol.txt",
         "code/protocol/expected/test_circuit.txt",
         "code/protocol/gates.py",
         "code/protocol/parameters.py",
@@ -44,10 +42,10 @@
       ]
     },
     {
-      "statement": "For the protocol Pi of Claim 0, no Boolean circuit over the full binary basis (any of the 16 two-input gates, unbounded fan-out and depth) with fewer than (107/100)*2^43 gates, given the complete transcript of Pi, outputs any single bit of the 128-bit key correctly with probability above 1/2 + 2^-40, or accepts (transcript, key) and (transcript, U), with U uniform on 128 bits and independent, with probabilities that differ by more than 2^-40. Probabilities are over the coins of Pi and U.",
+      "statement": "For the protocol Pi_41 of Claim 0, no Boolean circuit over the full binary basis (any of the 16 two-input gates, unbounded fan-out and depth) with fewer than (10039/10000)*2^41 gates, given the complete transcript of Pi_41, outputs any single bit of the 128-bit key correctly with probability above 1/2 + 2^-40, or accepts (transcript, key) and (transcript, U), with U uniform on 128 bits and independent of the coins of Pi_41, with probabilities that differ by more than 2^-40. Probabilities are over the coins of Pi_41 and U.",
       "score": {
-        "numerator": "107",
-        "denominator": "100"
+        "numerator": "10039",
+        "denominator": "10000"
       },
       "evidence": [
         "proof.md",
@@ -66,16 +64,14 @@
         "code/monotone/recursion.c",
         "code/monotone/rules.json",
         "code/monotone/rules.py",
-        "code/protocol/check_algebra.py",
-        "code/protocol/check_ranges.py",
+        "code/monotone/run.sh",
+        "code/protocol/README.md",
+        "code/protocol/check_protocol.py",
         "code/protocol/circuit.py",
-        "code/protocol/costs.py",
         "code/protocol/data/blocks.json",
-        "code/protocol/data/ranges.json",
+        "code/protocol/data/protocol.json",
         "code/protocol/data/toys.json",
-        "code/protocol/expected/check_algebra.txt",
-        "code/protocol/expected/check_ranges.txt",
-        "code/protocol/expected/costs.txt",
+        "code/protocol/expected/check_protocol.txt",
         "code/protocol/expected/test_circuit.txt",
         "code/protocol/gates.py",
         "code/protocol/parameters.py",
