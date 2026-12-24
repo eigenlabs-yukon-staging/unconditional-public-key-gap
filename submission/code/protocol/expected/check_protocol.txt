@@ -1,0 +1,13 @@
+Protocol Pi_527000:
+  r = 255000, lambda = 255000, b = 509995, L = 130048725000, K = 64, theta = 2, kappa = 0
+  m = v = w = 2 * 3^14 = 9565938, C = 3^332500, eta = 527070
+  Gamma bit_length = 271958, q bit_length = 526998
+  exact size <= 2^527000: True (bit_length = 527000)
+  Alice / q ~= 2.500049020, Bob / q ~= 1.500047060
+  size / q ~= 4.000096080, 2^527000 / q ~= 4.000096080
+  transcript / q ~= 1.000000000, message bound = 385
+  claimed gap rho = 12957/10000 = 1.29570
+  S / q ~= 5.182924491 <= 5.182930
+  total advantage upper bound = 1.649330e-13 <= 2^-40 (9.094947e-13)
+  Xi_bar = 0.000005589, y_bar[0] = 31.772722 >= 5.442930
+ALL CHECKS PASSED.

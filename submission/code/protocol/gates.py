@@ -1,4 +1,4 @@
-"""Circuit components of Section 9.
+"""Circuit components of Section 3.
 
 A wire is an integer: 0 and 1 are the constants, and nodes are numbered from 2.
 A vector or a number is a list of wires, least significant bit first.
