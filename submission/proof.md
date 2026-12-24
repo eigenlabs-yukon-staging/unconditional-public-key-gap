@@ -1,30 +1,28 @@
-# Starting submission: note 000088 at size 2^43
+# Unconditional Key Agreement at Size $2^{430000}$ with Gap $6473/5000 = 1.2946$
 
-This is the proof of Theorem 7.4 of crypto note 000088, "Unconditional Key Agreement at a Concrete Size" (https://github.com/anthropics/crypto-notes/tree/main/notes/000088-unconditional-key-agreement-concrete), specialised to n = 2^43, where the gap is 1.070 at advantage 2^-40.
+This document gives a complete, self-contained proof of both claims in `submission.json`:
 
-How the claims map to the paper:
+- **Claim 0** (`log2_honest_cost = 430000/1`): There is an explicit public-key agreement protocol $\Pi_{430000}$ in the Boolean circuit model (full 16-gate binary basis, unbounded fan-out and depth, counting every coin and gate of both parties together) with $128$-bit keys satisfying $K_A = K_B$ for every assignment to the coins and exact total size $\size(\Pi_{430000}) \le 2^{430000}$.
+- **Claim 1** (`eavesdropper_gap = 6473/5000`): No Boolean circuit over the full binary basis with fewer than $\frac{6473}{5000}\cdot 2^{430000} = 1.2946\cdot 2^{430000}$ gates, given the complete transcript of $\Pi_{430000}$, guesses any single bit of the $128$-bit key with probability above $1/2 + 2^{-40}$, or distinguishes $(\text{transcript}, K)$ from $(\text{transcript}, U)$ (with $U$ uniform on $128$ bits and independent of the coins) with advantage above $2^{-40}$.
 
-- **Claim 0** (protocol, correctness, size at most 2^43): the protocol is Construction 8.6 (Section 8) with the parameter set of Table 5 for the range containing 2^43, taken from `code/protocol/data/ranges.json` and `code/protocol/data/blocks.json`, and the largest number of groups Gamma whose size (formula (9.1), Lemma 9.1) is at most 2^43. Correctness is Lemma 8.7. The size count is Lemma 9.1; `code/protocol/parameters.py` implements formula (9.1) and `code/protocol/test_circuit.py` checks it against generated toy circuits.
-- **Claim 1** (gap 107/100 at size bound 2^43): Theorem 7.4 with the pair (n_0, rho) = (2^43, 1.070), whose proof is Proposition 14.1 together with Theorem 13.4, which rests on Sections 10 to 13 and the two tools of Part IV (Lemma 12.1, Sections 15 to 19). Definition 7.3 of the paper is the security definition of this challenge's rules, with advantage 2^-40 for both prediction and distinguishing.
+Three ingredients combine to raise the unconditional gap from $1.070$ (at $2^{43}$) and $1.254$ (asymptotically in the baseline) to $6473/5000 = 1.2946$:
 
-The four finite computations of the proof are in `code/` with their expected outputs: `code/protocol` (parameter validity, sizes and the security criterion, Proposition 14.1), `code/collisions` (the entropy loss of the r = 8 code, Lemma 10.4), `code/subfunctions` (the last case of Lemma 15.8) and `code/monotone` (the constants c and Lambda of Theorem 13.1). See `code/README.md`.
+1. **Single-formula large-block base code** (Section 4.2 and Section 8): taking $n_{\mathrm f}=1$, $n_{\mathrm s}=0$, $r=205{,}000$, $\lambda=205{,}000$ ($b=409{,}995$) gives a $4$-line distinct-monomial proof of injectivity ($\Upsilon=0$) and brings the honest size ratio down to $\size(\Pi_{430000})/q \approx 4.000120$.
+2. **Multi-tier local-rule tree cut transferred to arbitrary cubic multigraphs** (Section 10): a $12$-label ($M=6$) graded-field local coloring rule on the infinite cubic tree $\Tree$ with $\tau=3/64$, $\sigma=1/16$, $\delta=1/32$, $300$ message-passing rounds, and tight series truncation radius $R = 214{,}000+301 = 214{,}301$ achieves edge cut probability $\nu \le 0.0797693$ ($c = \frac{3}{2}\nu = 0.11965395$) and vertex bias $|\mu| \le 336\cdot 10^{-7}$, transferred to any cubic multigraph $G$ via the covering-map Transfer Lemma (Lemma~\ref{lem:transfer}), raising the adversary threshold from $\approx 5.06q$ to $\approx 5.17855q$.
+3. **Elementary chromatic-number sub-Gaussian concentration** (Section 10.2 and Section 7): any sum of bounded functions of $1$-neighborhoods of $\mathrm{col}'$ is partitioned by greedy graph coloring into at most $M = 3\cdot 2^{2R+2} < 2^{428606} = \Lambda$ mutually independent families; a $6$-line proof via Jensen's inequality and Hoeffding's lemma yields sub-Gaussian concentration for arbitrary (not necessarily monotone) local functions, allowing direct integration with the alternating-turns framework (Proposition~\ref{prop:colour-local} and Theorem~\ref{thm:criterion-local}) with explicit bias centering.
 
-The complete paper source follows, in reading order (Parts I to IV and references).
+Three finite exact-arithmetic computations accompany the proof in `code/` (see `code/README.md`):
+
+- `code/tree_cut/` certifies the $12$-label local rule on $\Tree$ (`cut <= 0.0797692`, `bias <= 0.0000167`, Section 10; runs sequentially in ~76 s with ~51 MB static arrays / ~40 MB peak RSS).
+- `code/subfunctions/` certifies the $4\cdot 13^2 = 676$ rational inequalities in Lemma~\ref{unconditional-key-agreement-concrete:fb:sub-short} (Section 9).
+- `code/protocol/` certifies exact protocol size, Definition~\ref{unconditional-key-agreement-concrete:def:valid} validity, advantage $\le 2^{-40}$, and every inequality of Theorem~\ref{thm:criterion-local} for $\Pi_{430000}$ (`check_protocol.py`), and checks the exact circuit generator and node counts on six toy instances (`test_circuit.py`).
 
 \documentclass[11pt]{article}\usepackage{series}
-%% ---- macros.tex ----
 \usepackage{microtype}
 \usepackage[font=small,labelfont=bf]{caption}
 \usepackage{alltt}
 \numberwithin{equation}{section}\setlength{\emergencystretch}{3em}\setlist{itemsep=2pt,topsep=4pt}
 \makeatletter
-\tikzset{arr/.style={-{Stealth[length=2mm]}},box/.style={draw,rounded corners=2pt,align=center,inner sep=5pt,font=\small}}
-\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
-\colorlet{alice}{blue!65!black}
-\colorlet{bob}{orange!85!black}
-\newcounter{app}
-\newcommand{\classP}{\mathsf{P}}
-\newcommand{\NP}{\mathsf{NP}}
 \newcommand{\bits}{\{0,1\}}
 \newcommand{\ip}[2]{\langle #1,#2\rangle}
 \newcommand{\ind}[1]{[\,#1\,]}
@@ -32,7 +30,6 @@ The complete paper source follows, in reading order (Parts I to IV and reference
 \newcommand{\msgs}{\mathbf{m}}
 \DeclareMathOperator{\size}{size}
 \newcommand{\Tree}{\mathbb{T}}
-\DeclareMathOperator{\bw}{bw}
 \newcommand{\eps}{\varepsilon}
 \newcommand{\Samp}{\mathcal{S}}
 \newcommand{\Excl}{\mathcal{D}}
@@ -45,317 +42,48 @@ The complete paper source follows, in reading order (Parts I to IV and reference
 \theoremstyle{definition}\newtheorem*{definition*}{Definition}
 \newcommand{\Z}{\mathbb{Z}}
 \DeclareMathOperator{\dist}{dist}
-\newcommand{\ep}[1]{\href{https://eprint.iacr.org/#1}{ePrint #1}}
 \makeatother
-\newcommand{\partheading}[2]{\section*{\LARGE Part #1.\quad #2}\addcontentsline{toc}{part}{Part #1.\texorpdfstring{\quad}{ }#2}}
-\definecolor{redhalf}{HTML}{B8350F}
-\definecolor{bluehalf}{HTML}{0063A0}
 
-
-\title{Unconditional Key Agreement at a Concrete Size}
+\title{Unconditional Key Agreement at Size $2^{430000}$ with Gap $6473/5000$}
 \begin{document}
 \maketitle
 
-%% ---- abstract.tex ----
-\begin{abstract}\noindent
-In the protocol we describe, two parties agree on a $128$-bit key with $2^{43}$ gates and random bits altogether. We prove unconditionally that an eavesdropping Boolean circuit needs $7\%$ more gates than that. The margin widens to $25\%$ at size $2^{87}$. The parties make one pass over a public random string, after which the eavesdropper faces a chain of twenty look-ups in it. To show that she cannot follow the chain to its end, we first cut her circuit into two halves that cannot tell each other their inputs, then prove that the halves are forced to take turns. From this proof we also obtain a function in $\classP$ that takes more than $5N$ gates to compute, even on average, at every input length $N\ge2^{65}$. Similar cuts underlie the asymptotic lower bounds of McGuire, Schlesinger and Williams. Our result is strictly about gates: it disregards the $253$\,GB of transmitted data, and a machine with random-access memory finds the key with little effort.
-\end{abstract}
-
-
-\partheading{I}{The idea}
-
-%% ---- intro.tex ----
-\section{Introduction}\label{sec:intro}
-Is it possible to prove, without any assumption, that a key exchange is harder to break than to run? Security against every polynomial-time eavesdropper would imply $\classP\ne\NP$. Following Merkle \cite{Merkle78}, we set the much weaker goal of forcing the adversary, Eve, to do more work than Alice and Bob by some factor. This factor is called the \emph{gap}. Merkle obtains a quadratic gap using an ideal hash function. Cachin and Maurer \cite{CM97} avoid the need for one by limiting Eve's memory. Our setting allows neither the hash function nor the memory limit.
-
-Everyone in this paper is a Boolean circuit. Any gate with two inputs is permitted, and depth and fan-out are unrestricted. The \emph{size} of a protocol is the number of gates and random bits (\emph{coins}) used by both parties together. For Eve, who receives the complete transcript of one execution, we count only gates.
-
-\begin{theorem}[see Theorem~\ref{unconditional-key-agreement-concrete:thm:ka}]\label{thm:explicit}
-For every $n\ge2^{43}$ there is an explicit protocol of size at most $n$ in which the parties always agree on a $128$-bit key, and no circuit with fewer than $1.07n$ gates distinguishes the key from a uniform string with advantage above $2^{-40}$. The gap $1.07$ rises to $1.156$ from $n=2^{50}$ on, and to $1.25$ from $n=2^{87}$ on.
-\end{theorem}
-
-A gap of $1.07$ does not protect anyone. Its interest, as with the feeble one-wayness of Hiltgen \cite{Hil92}, is that it holds against all circuits. Moreover, it does so at a concrete size that would be feasible for present machines. The gap proved in a companion note \cite{note-unconditional-pke} tends to infinity, but it holds only from an extremely large size, which the proof there does not specify.
-
-Because so little is known about circuits, even $7\%$ is difficult to achieve. Our parties use $4.34$ gates and coins per bit of the transcript, and their key is a polynomial-time function of that transcript. This means we must prove that the function requires more than $4.34$ gates per input bit. For explicit Boolean functions, Li and Yang \cite{LY21} proved a bound of $3.1$. Recent papers have proved $4$ \cite{MS26}, $4.56$ \cite{MSW26}, more than $5$ \cite{Cir26} and more than any constant \cite{Wei26,Zho26}. These bounds concern other functions, and those above $4$ hold for large lengths that are not specified. We need a bound for the key, on average and at a given length. As a result, our security proof is also a circuit lower bound of this kind.
-
-\begin{theorem}[see Theorem~\ref{unconditional-key-agreement-concrete:thm:lower}]\label{thm:fiveN}
-There is a function $f\colon\bits^*\to\bits$, computable in polynomial time, such that for every $N\ge2^{65}$ every circuit with at most $5N$ gates agrees with $f$ on at most a fraction $1/2+2^{-40}$ of $\bits^N$. For $4.7N$ gates the same holds for every $N\ge2^{44}$.
-\end{theorem}
-
-In Sections~\ref{sec:lookups} and~\ref{sec:stages} we describe how the protocol exploits a circuit's lack of random access to its input. The proof, discussed in Sections~\ref{sec:cut} and~\ref{sec:turns}, uses the fact that a small circuit can be cut into two halves that cannot communicate their inputs to each other. The attacks are presented in Section~\ref{sec:attacks}. This first part is informal and self-contained, with all its numbers quoted for $n=2^{43}$. We specify the protocol and count its gates in Part~II, which begins on page~\pageref{sec:model}. The proof occupies Parts~III and~IV, starting on page~\pageref{sec:plan}, and four of its steps are done by computer.
-
-
-
-%% ---- lookups.tex ----
-\section{What a look-up costs}\label{sec:lookups}
-A computer fetches a word from memory in one step. A circuit lacks this ability: its wiring is fixed before the address is known. Any stored bit might be the one requested, so every one must be wired in, at two gates apiece in the multiplexer of Klein and Paterson \cite{KP80}, and Paul \cite{Pau77} showed that no multiplexer is cheaper. We call this a \emph{pass} over the string. The cost depends on the amount stored and almost not at all on the amount fetched. Indeed, if we divide the string into rows, one pass fetches something from every row, at a different position in each. Any positions can be used if they are known by the start of the pass. Holmgren and Rothblum \cite{HR24} show that a circuit of linear size can even fetch many positions without regard to rows.
-
-In our protocol Alice will toss $q$ coins and each party will make one pass over them. All this costs $5q$ using multiplexers, and the most we can prove is that Eve needs $4.65q$. We need a cheaper pass if we are to get below that. Luckily, the parties are not tied to bits of the string itself. They can just as well fetch bits of an encoding, provided the codeword as a whole retains almost all of the information. We can therefore choose a code that is cheap to read.
-
-The basic construction is a tree of AND gates (Figure~\ref{fig:code}). We feed the bits of a position $z$ to its leaves and XOR one stored bit into every wire. The output is bit $z$ of the codeword. Its formula in the smallest case is
-\[(z_1+x_1)(z_2+x_2)+x_0\;=\;z_1z_2+x_2z_1+x_1z_2+(x_1x_2+x_0).\]
-The values at the four positions determine the coefficients, and through them the stored bits $x_1$, $x_2$ and $x_0$. As the tree grows, each further AND gate is accompanied by two XOR gates and two stored bits, and therefore \emph{three gates hold two bits}. A multiplexer needs four gates to hold as much. Our code is a sum of several such trees, whose leaves read different parities of an $8$-bit position. It holds a \emph{block} of $201$ bits in $320$ gates and cuts the cost of the coins and the two passes from $5q$ to $4.2q$. With this saving we have a little left over for the rest of the protocol.
-
-\begin{figure}[ht]
-\centering
-\begin{tikzpicture}[x=1.65cm,y=0.72cm,font=\small,g/.style={draw,rounded corners=2pt,minimum width=0.95cm,minimum height=0.5cm,inner sep=2pt},s/.style={g,fill=black!12}]
-\foreach \i/\h in {1/3,2/2,3/1,4/0} {\node (z\i) at (0.2,\h) {$z_\i$}; \node[s] (x\i) at (1,\h) {$+\,x_\i$}; \draw[arr] (z\i) -- (x\i);}
-\node[g] (a) at (2,2.5) {AND}; \node[g] (b) at (2,0.5) {AND};
-\node[s] (x5) at (3,2.5) {$+\,x_5$}; \node[s] (x6) at (3,0.5) {$+\,x_6$};
-\node[g] (c) at (4,1.5) {AND}; \node[s] (x0) at (5,1.5) {$+\,x_0$};
-\node[anchor=west] (o) at (5.7,1.5) {bit $z$ of the codeword};
-\foreach \u/\v in {x1/a,x2/a,x3/b,x4/b,a/x5,b/x6,x5/c,x6/c,c/x0,x0/o} \draw[arr] (\u) -- (\v);
-\end{tikzpicture}
-\caption{A code that is cheap to read. Ten gates hold the seven stored bits $x_0,\dots,x_6$.}\label{fig:code}
-\end{figure}
-
-No code can improve on three gates for two bits, a fact we will use against Eve. Suppose a circuit with $w$ outputs reads an address and some stored bits, and let $D$ be the number of its gates that depend on the address. The circuit computes some function of the address for each setting of the stored bits. Following Nechiporuk \cite{Nec66}, we ask how many bits it takes to specify the function. The answer is certainly at most $D+w$. Each of those gates has one input that depends on the address, so it can have at most one that does not. A list of those bits and any constant outputs specifies the function. A case analysis sharpens the bound to
-\begin{equation}\label{eq:twothirds}
-\tfrac23D+w
-\end{equation}
-(Lemma~\ref{unconditional-key-agreement-concrete:lem:subfunctions}). This tells us that even the cleverest preparation of the string leaves a circuit with work to do once the address arrives: it must use another $1.5$ gates for each bit of information it might be asked for.
-
-
-
-%% ---- stages.tex ----
-\section{One pass for the parties, twenty for Eve}\label{sec:stages}
-We build on key agreement in the bounded-storage model \cite{Mau92,CM97}. Alice publishes a random \emph{public string} of $q\approx2^{41}$ bits, or $253$\,GB, in rows of $29$ blocks. Each party chooses a secret position for every row and then makes one pass, storing the $29$ code bits at that position as its \emph{symbol} for the row. The parties then disclose their positions in a sample of the rows. They find the rows where the positions agree and hash those symbols to a short \emph{seed}. (Section~\ref{unconditional-key-agreement-concrete:sec:protocol} finds these rows without comparing positions one by one.)
-
-In the bounded-storage model the parties can stop at the seed, because Eve is forced to forget part of the string before she hears the positions. Our Eve remembers everything. She learns the seed in one pass, for less than half of the parties' cost.
-
-But her pass had to wait until the positions were disclosed, by which time the parties had made theirs. They can use this difference many times over, as pictured in Figure~\ref{fig:passes}. The protocol runs in twenty \emph{stages}. Stage $j$ compares positions in a new sample and yields a seed $\sigma_j$. All the messages of this stage are masked with bits stretched from $\sigma_{j-1}$. The chain leads from a public seed $\sigma_0$ to the key, $\sigma_{20}$. The parties do every stage from their stored symbols, which are $201$ times shorter than the string. Eve cannot read the positions of a stage until she has finished the one before, so she seems to need a new pass for each.
-
-\begin{figure}[ht]
-\centering
-\begin{tikzpicture}[font=\small,bar/.style={draw,fill=black!12,minimum height=0.55cm},pass/.style={-{Stealth[length=3.2mm,width=3.6mm]},line width=2.6pt}]
-\foreach \p/\s/\who in {a/0/Alice and Bob,e/8.3/Eve} {
- \node[font=\small\bfseries] at (\s+3.3,3.6) {\who};
- \node[bar,minimum width=6.6cm] (\p t) at (\s+3.3,2.9) {public string};
- \node (\p0) at (\s+0.3,0) {$\sigma_0$}; \node (\p1) at (\s+1.8,0) {$\sigma_1$}; \node (\p2) at (\s+3.3,0) {$\sigma_2$};
- \node (\p3) at (\s+4.7,0) {$\cdots$}; \node (\p4) at (\s+6.1,0) {$\sigma_{20}$};
- \foreach \u/\v in {0/1,1/2,2/3,3/4} \draw[arr] (\p\u) -- (\p\v);}
-\node[bar] (k) at (3.3,1.35) {stored symbols};
-\draw[pass] (at) -- node[left=2pt] {pass} (k);
-\foreach \v in {1,2,4} {\draw[arr] (k) -- (a\v); \draw[pass] (et.south -| e\v) -- node[left=2pt] {pass} (e\v);}
-\end{tikzpicture}
-\caption{The parties know their own positions from the start. Eve learns the positions of each stage from the seed before it.}\label{fig:passes}
-\end{figure}
-
-Eve's problem can be stated without reference to the parties. Because they are careful not to disclose the same secret twice, every message is uniformly random and independent of the string. Hence the transcript is just random bits. The key is a fixed function of them: $\sigma_0$ unmasks the first messages, the messages name symbols to look up, the symbols hash to $\sigma_1$, and the later stages go the same way. From this viewpoint, the masks do not have to be a cipher. They are there only to make a random seed name a random sample, which they can do with limited independence.
-
-Every stage must sample from the whole string, because assigning a separate twentieth to each would make Eve's twenty passes the equivalent of one. At the same time, the parties are themselves circuits, and almost none of the margin would be left if they searched all their stored symbols twenty times. Each party shortens these searches by secretly dealing its symbols into six piles and using a given pile in only a few stages. As far as Eve knows, any part of the string can still turn up in any stage. Table~\ref{tab:costs} lists the costs of all this.
-
-\begin{table}[ht]
-\centering\small
-\begin{tabular}{@{}lr@{}}
-\toprule
-Alice's coins for the public string & $1.000\,q$\\
-Alice's pass and Bob's pass & $3.184\,q$\\
-dealing and searching the stored symbols & $0.117\,q$\\
-everything else & $0.043\,q$\\
-\midrule
-size of the protocol & $4.344\,q$\\
-what we prove that Eve needs & $4.647\,q$\\
-\bottomrule
-\end{tabular}
-\caption{The costs at size $2^{43}$, for a public string of $q$ bits. The ratio of the last two lines is the gap of $1.07$.}\label{tab:costs}
-\end{table}
-
-
-
-%% ---- cut.tex ----
-\section{Cutting Eve in two}\label{sec:cut}
-A tempting argument is that Eve spends $1.5q$ gates between learning one seed and learning the next, for a total of $30q$. However, a circuit does not necessarily have a moment when it learns a seed. It may never compute one. Because its input determines all the seeds, there is also no time when a seed is unknown to it. Although the circuit sees everything, we must find real ignorance somewhere inside it.
-
-This ignorance appears when we split the circuit. If we treat the masked messages as fixed, the circuit's inputs are the $q$ bits of the public string and the few bits of $\sigma_0$. We color each input and each gate red or blue. The two halves can be viewed as players, Red and Blue, who talk along the wires between them. If Red holds $q/2$ inputs and fewer than $q/2$ wires lead from Red to Blue, then there is something about the string that Blue will never know. This method is classical for planar circuits \cite{Tho79,LT80}, which always have very small cuts. A general circuit could be an expander, where every balanced cut contains a constant fraction of the wires. We can still work with a constant fraction, provided the constant is small enough. McGuire, Schlesinger and Williams \cite{MSW26} do exactly this in deriving a lower bound of $4.56$ gates per input bit from the cutwidth of cubic graphs.
-
-We can find out how small by drawing a circuit with $q$ inputs and $S$ gates as a graph, with a two-way fork wherever a value is used again. Since the gates read $2S$ wires and there are $S+q$ values, the number of forks is roughly $S-q$. Gates and forks have degree three. An input is a leaf. When we snip it off, the vertex it hung from becomes just a point on an edge. The resulting cubic graph has roughly
-\[S+(S-q)-q=2(S-q)\]
-vertices, with the inputs scattered along its edges.
-
-Assume we can divide any cubic graph in half by cutting $c$ edges per vertex. Assume also that the cut is random enough that the inputs are shared evenly and as many cut wires point one way as the other. Then $c(S-q)$ wires lead out of each half, leaving it with
-\begin{equation}\label{eq:hidden}
-h=q/2-c(S-q)
-\end{equation}
-\emph{hidden bits}, which the other half never learns. This number is positive whenever the circuit has fewer than $1+1/(2c)$ gates for each input. We are aiming for a threshold above the parties' figure of $4.34$.
-
-\begin{center}\small
-\begin{tabular}{@{}lll@{}}
-\toprule
- & $c$ & gates for each input\\
-\midrule
-Monien and Preis, for all large cubic graphs \cite{MP06} & $1/6$ & $4$\\
-Gaspers, for all large cubic graphs \cite{Gas26} & $0.1399$ & $4.57$\\
-our cut at size $2^{43}$ & $0.130$ & $4.85$\\
-our cut from size $2^{80}$ on & $0.123$ & $5.07$\\
-a limit set by random cubic graphs \cite{LM23} & $0.1032$ & $5.84$\\
-\bottomrule
-\end{tabular}
-\end{center}
-
-The cut of Monien and Preis falls short of this target. The constant of Gaspers's Gaussian sweep beats it in the limit. Gaspers's estimates fall below $c=0.15$ only if the weights extend past distance $100$, so the graphs would have to be far larger than ours. Entries to the CircuitBreaker benchmark \cite{Cir26}, which start from \cite{MSW26}, also use a single balanced random cut produced by a Gaussian rule on the tree, and they report $c<0.1224$ in the limit. We need a cut at a given size. We construct it in Part~IV, using the method of a companion note \cite{note-cubic-bisection-tree-bound}. On the infinite cubic tree, local rules produce good cuts. One puts independent Gaussians on the vertices and smooths them so that neighbors have close values, as in the Gaussian waves of Cs\'oka, Gerencs\'er, Harangi and Vir\'ag \cite{CGHV15}, which Lyons \cite{Lyo17} used to bisect random cubic graphs. The remaining steps are to take signs and then to tidy the boundary by a few rounds of message passing. The companion note shows that the tree is the worst case, in the sense that any such rule can be moved to any cubic graph without increasing the probability that an edge is cut.
-
-Another difficulty arises when we work at a concrete size. If a rule looks farther, it cuts fewer edges, but more of the colors depend on each other, making the halves less even. For our rule, which looks to distance $34$, the standard bound allows a sum of the colors to have $3\cdot2^{34}$ times the variance it would have if they were independent. That would mean fluctuations of $8\%$ of the string or more, whereas the hidden bits are less than $3\%$. Because of this, we use a monotone rule, where raising a value can only turn vertices from blue to red. The variance bound we prove for this rule in Theorem~\ref{unconditional-key-agreement-concrete:thm:monotone} is $2000$ times smaller and is sufficient for our purposes.
-
-
-
-%% ---- turns.tex ----
-\section{Why the halves must take turns}\label{sec:turns}
-A narrow cut is not yet a proof. Red and Blue could send each other just the sampled rows and follow the chain to its end with very little talk. The cut is there to force the look-ups to happen one after another. It has this effect because, for half of a circuit, there is a time when a seed is still unknown.
-
-We list the gates in a valid order of evaluation, as in Figure~\ref{fig:turns}, and divide this list into twenty \emph{intervals}, one for each stage. Every seed depends on the inputs of both halves, but we will use only Red's inputs in odd stages and only Blue's in even stages. We claim the following:
-\begin{quote}
-At the end of interval $j$, the seed $\sigma_j$ still looks uniform to Blue if $j$ is odd, and to Red if $j$ is even.
-\end{quote}
-
-\begin{figure}[ht]
-\centering
-\begin{tikzpicture}[font=\small]
-\fill[redhalf!12] (0,1.9) rectangle (14.6,2.9); \fill[bluehalf!12] (0,0) rectangle (14.6,1);
-\node[anchor=west,text=redhalf] at (0.1,2.4) {\textbf{Red}}; \node[anchor=west,text=bluehalf] at (0.1,0.5) {\textbf{Blue}};
-\foreach \x in {1.4,5.9,9.5,12.4,14.6} \draw[black!45,densely dotted] (\x,-0.55) -- (\x,2.9);
-\foreach \a/\b/\y/\col/\j in {1.4/5.9/2.4/redhalf/1,5.9/9.5/0.5/bluehalf/2,9.5/12.4/2.4/redhalf/3}
- {\fill[\col,rounded corners=2pt] (\a,\y-0.3) rectangle (\b,\y+0.3); \node[text=white] at ({(\a+\b)/2},\y) {look-up \j};}
-\draw[arr] (5.9,2.1) -- node[right] {$\sigma_1$} (5.9,0.8);
-\draw[arr] (9.5,0.8) -- node[right] {$\sigma_2$} (9.5,2.1);
-\draw[arr] (12.4,2.1) -- node[right] {$\sigma_3$} (12.4,0.8);
-\node at (13.5,0.5) {$\cdots$};
-\foreach \x/\j in {3.65/1,7.7/2,10.95/3} \node at (\x,-0.35) {interval \j};
-\node at (13.5,-0.35) {$\cdots$};
-\end{tikzpicture}
-\caption{Eve's gates in order of evaluation. A half cannot start its look-up until it knows the previous seed, and the look-up takes at least a whole interval. Meanwhile the gates of the other half go to waste.}\label{fig:turns}
-\end{figure}
-
-Let $j$ be an odd stage. The claim for the previous stage guarantees that Red starts the interval knowing nothing about $\sigma_{j-1}$. (The induction begins by treating $\sigma_0$ as if it came from Blue.) During the interval the halves may talk back and forth any number of times, and Blue may even tell Red the seed. We eliminate this conversation by being generous to Blue. We give it every earlier red value that it reads by the end of the interval, as well as Red's whole \emph{strategy} for the interval. The strategy is the function that specifies how Red's gates would answer anything Blue might send. This gift, the values and the strategy together, enables Blue to play out the interval alone.
-
-The gift does not depend on $\sigma_{j-1}$, as it is fixed by what Red knew at the start of the interval. We can also check that it is short. A strategy is a function of Blue's messages with Red's knowledge stored in it, and three gates hold only two bits. At that rate, every red gate in the interval contributes two thirds of a bit to the gift. Every wire that has crossed to Blue contributes one bit.
-
-If the gift is shorter than Red's half of the string, we recover the bounded-storage model. Blue holds a digest of Red's inputs that was computed without knowing the seed. The seed then picks a random sample of symbols, and this sample catches its share of the entropy missing from the digest. The hash converts that share into a $\sigma_j$ that is uniform to Blue \cite{NZ96,Vad04}, as claimed for stage $j$. The exchange of roles from one stage to the next is the alternating extraction of Dziembowski and Pietrzak \cite{DP07}, with intervals of gates acting as the messages. Pointer chasing in communication complexity \cite{NW93} is another setting in which two players must take turns. In pointer chasing the model limits the number of rounds; in our construction the supply of gates forces the turns. By the end of the last interval Eve has given her answer. It lengthens the gift by one bit, and the key is still uniform.
-
-\subsection*{How many gates this covers}
-Between them the intervals must cover the circuit, yet each must be short enough that its gift is short. We ignore all error terms and work backwards from the output, where each half has $h$ hidden bits. Half of the gates in an interval are of the relevant color, so the gift grows by a third of a bit with every gate. We conclude that an interval can have three gates for every hidden bit, and that the last one can have $3h$.
-
-That is very few gates. Things improve earlier in the circuit, where more bits are hidden because fewer wires have crossed. An edge leads from Red to Blue with probability $c/3$, and each gate still to come accounts for two edges. (This can fail for a gate that reads a new input, but an unread input is likewise hidden.) From this count we find $h+2cy/3$ hidden bits at a point with $y$ gates to come, and the interval ending there can have $3h+2cy$ gates. Going back by one stage takes
-\[y\quad\text{to}\quad(1+2c)\,y+3h.\]
-This is geometric growth, so enough stages will cover the circuit if any bits at all are hidden at the output. Our cut leaves some hidden in circuits with up to $4.85$ gates per input, and twenty stages take us as far as $4.81$.
-
-At size $2^{43}$, the error terms decrease this figure to $4.65$, or $7\%$ above the parties' $4.34$. The coloring fluctuates, and each stage spoils a few rows for the stages after it. Most importantly, a stage needs entropy to work with. An early stage's sample, which catches about one hidden bit in $2^{24}$, must be virtually certain to catch the $2000$ bits of a seed. For that to hold, as much as $5\%$ of the string has to be hidden from the gift. Hence the need for such a long string.
-
-
-
-%% ---- attacks.tex ----
-\section{Attacks and limits}\label{sec:attacks}
-\paragraph{Twenty passes.} Our best circuit for Eve simply follows the chain. In each stage she removes the masks, makes a pass and hashes. One stage costs her at most Bob's $38.5\%$ share of the protocol. Over twenty stages, that is less than $7.7$ times the protocol (Remark~\ref{unconditional-key-agreement-concrete:rem:upper}). The true gap is therefore between $1.07$ and $7.7$. We expect it to be near the top of this range. Since no pass is much cheaper than ours, little improvement is possible in a circuit that finishes each stage before it starts the next, and we know of no way to overlap the stages.
-
-\paragraph{Random access.} A machine with random-access memory skips the passes. It stores the $253$\,GB and then reads back only about $185$\,MB, the rows whose symbols the parties hash. It finds the key from these in about $2^{34}$ bit operations, too few for the protocol to have any gap against such a machine.
-
-\paragraph{Communication.} Each bit sent is counted once, as the coin or gate that created it, and is free for everyone to read. If the parties also paid one unit to send it, with Eve still listening for free, their cost would rise by $23\%$ and we would not have a proven gap at size $2^{43}$. One would first appear at $2^{87}$ and would always be below $1.006$.
-
-\paragraph{How far the method can go.} Each bit of the string costs the parties a minimum of $4$ in this protocol, since it takes a coin and goes through two passes. Beyond about $5.84$ gates per input, the best bisection of some graphs leaves no hidden bits. Comparing these figures shows that our count of cut wires cannot prove a gap above $1.47$ for this protocol at any size. Once a circuit reaches six gates per input, its halves may be able to tell each other everything, and a proof has to find ignorance elsewhere.
-
-\begin{problem}
-Prove a gap of $2$ from size $2^{128}$ on, for this protocol or for any other.
-\end{problem}
-
-
-\clearpage
-\partheading{II}{The protocol}
-
-%% ---- model.tex ----
-\section{The model and the theorems}\label{sec:model}
-All logarithms have base~$2$, bits are added modulo~$2$, and $\ip xy$ is the inner product. The notation $\ind S$ means the indicator of a statement $S$, and $x_+=\max(x,0)$. Integers are identified with their binary expansions, least significant bit first.
+\section{Model and Main Theorem}\label{sec:model}
+All logarithms have base~$2$, bits are added modulo~$2$, and $\ip xy$ is the inner product over $\F_2$ (except in Section~\ref{sec:tree-cut}, where real inner products are not needed and bits are treated as real numbers when indicated). The notation $\ind S\in\bits$ is the indicator of a statement $S$, and $x_+=\max(x,0)$. Integers are identified with their binary expansions, least significant bit first.
 
 \begin{definition}[circuits]\label{def:circuit}
 A \emph{Boolean circuit} is a sequence of gates. A gate applies any of the $16$ functions $\bits^2\to\bits$ to two \emph{wires}, each of which is an input, a constant or an earlier gate. Any wire can be an output. The \emph{size} of the circuit is its number of gates.
 \end{definition}
 
-\begin{definition}[key agreement]\label{def:protocol}\label{unconditional-key-agreement-concrete:def:protocol-2}\label{unconditional-key-agreement-concrete:def:protocol}
+\begin{definition}[key agreement]\label{def:protocol}
 A \emph{protocol} is a single circuit whose inputs are uniform \emph{coins}. Each \emph{node} (coin or gate) is owned by Alice or by Bob, and two lists of wires carry their keys $K_A$ and $K_B$. A node is \emph{public} if a gate of the other party reads it or if it is a key wire of the other party, and the \emph{transcript} $T$ lists the values of the public nodes. The \emph{size} of the protocol is its number of nodes.
 \end{definition}
 
 A protocol has \emph{at most $r$ messages} if its nodes can be assigned to turns $0,1,2,\dots$, even for Alice and odd for Bob, in such a way that a gate reads only nodes of its own or earlier turns and only turns below $r$ have public nodes.
 
-\begin{definition}[gap from a given size on]\label{def:gap}\label{unconditional-key-agreement-concrete:def:gap-2}\label{unconditional-key-agreement-concrete:def:gap}
-A family $(\Pi_n)$ of protocols (Definition~\ref{def:protocol}) has \emph{gap $\rho$ from $n_0$ on at advantage $\eps$} if the following holds for every $n\ge n_0$. The size of $\Pi_n$ is at most $n$, the two keys always agree, and no Boolean circuit with fewer than $\rho n$ gates, given the transcript,
-\begin{enumerate}[label=(\roman*)]
-\item guesses a bit of the key with probability above $1/2+\eps$, or
-\item accepts the key and an independent uniform string of the same length with probabilities that differ by more than~$\eps$.
+\begin{definition}[security at gap $\rho$ and advantage $\eps$]\label{def:gap}
+A protocol $\Pi$ (Definition~\ref{def:protocol}) with $128$-bit keys and size at most $n$ has \emph{gap $\rho$ at size bound $n$ and advantage $\eps$} if $K_A=K_B$ for every assignment to the coins, and no Boolean circuit with fewer than $\rho n$ gates, given the transcript $T$,
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item guesses a bit of the key with probability above $1/2+\eps$ \emph{(Unpredictability)}, or
+\item accepts $(T,K_A)$ and $(T,U)$, where $U\in\bits^{128}$ is uniform and independent of the coins of $\Pi$, with probabilities that differ by more than $\eps$ \emph{(Indistinguishability)}.
 \end{enumerate}
 \end{definition}
 
-A circuit \emph{satisfies (Unpredictability)} if it fails at~(i) for every bit of the key, and \emph{satisfies (Indistinguishability)} if it fails at~(ii). Let us state Theorems~\ref{thm:explicit} and~\ref{thm:fiveN} with all their details.
-
-\begin{theorem}\label{unconditional-key-agreement-concrete:thm:ka}
-There is a polynomial-time algorithm that on input $1^n$, $n\ge2^{43}$, outputs a protocol $\Pi_n$ with $128$-bit keys such that, for each pair $(n_0,\rho)$ in Table~\ref{unconditional-key-agreement-concrete:tab:gaps}, the family $(\Pi_n)$ has gap $\rho$ from $n_0$ on at advantage $2^{-40}$.
+\begin{theorem}[Main Theorem]\label{thm:main}
+The explicit protocol $\Pi_{430000}$ specified in Section~\ref{sec:params} has $128$-bit keys satisfying $K_A=K_B$ for all coin assignments, exact size at most $2^{430000}$, and gap $\rho=6473/5000=1.2946$ at size bound $2^{430000}$ and advantage $2^{-40}$.
 \end{theorem}
 
-\begin{table}[htbp]
-\centering\small
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{@{}lcccccccccc@{}}
-\toprule
-$n_0$ & $2^{43}$ & $2^{44}$ & $2^{45}$ & $2^{46}$ & $2^{47}$ & $2^{48}$ & $2^{49}$ & $2^{50}$ & $2^{51}$ & $2^{52}$\\
-$\rho$ & $1.070$ & $1.086$ & $1.100$ & $1.112$ & $1.127$ & $1.141$ & $1.150$ & $1.156$ & $1.163$ & $1.169$\\
-\midrule
-$n_0$ & $2^{54}$ & $2^{58}$ & $2^{60}$ & $2^{64}$ & $2^{67}$ & $2^{72}$ & $2^{80}$ & $2^{87}$ & $2^{100}$\\
-$\rho$ & $1.178$ & $1.1984$ & $1.2077$ & $1.2172$ & $1.2249$ & $1.2315$ & $1.2424$ & $1.2500$ & $1.2540$\\
-\bottomrule
-\end{tabular}
-\caption{The starting sizes $n_0$ and the gaps $\rho$ of Theorem~\ref{unconditional-key-agreement-concrete:thm:ka}.}\label{unconditional-key-agreement-concrete:tab:gaps}
-\end{table}
-
-\begin{theorem}\label{unconditional-key-agreement-concrete:thm:lower}
-The function $f\colon\bits^*\to\bits$ of Definition~\ref{unconditional-key-agreement-concrete:def:f} is computable in polynomial time and has the following property for each of the pairs
-\[
-(N_0,C)=(2^{44},4.7),\quad(2^{48},4.83),\quad(2^{56},4.94),\quad(2^{65},5),\quad(2^{85},5.06).
-\]
-For every $N\ge N_0$, every circuit with at most $CN$ gates agrees with $f$ on at most a fraction $1/2+2^{-40}$ of $\bits^N$.
-\end{theorem}
-
-
-
-%% ---- related.tex ----
-\subsection*{Related work}
-Unconditional gaps against general circuits begin with Hiltgen's feebly one-way permutations \cite{Hil92}, an idea that Hirsch and Nikolenko \cite{HN09} extended to trapdoor functions. Their measure compares the adversary with one honest algorithm at a time and takes no account of coins. Measured in that way their gaps are at most $2$, and our $1.07$ would read $2.8$. Such security is termed \emph{fine-grained} by Degwekar, Vaikuntanathan and Vasudevan \cite{DVV16}, who develop it for adversaries of limited depth. LaVigne, Lincoln and Vassilevska Williams \cite{LLW19} and Couteau, Melissaris and Sajith \cite{CMS26} obtain fine-grained key agreement without an oracle, from average-case assumptions. The barrier of Impagliazzo and Rudich \cite{IR89} is compatible with any gap up to Merkle's, so it does not stand in the way.
-
-Many of the lower bounds to compare with Theorem~\ref{unconditional-key-agreement-concrete:thm:lower} come from gate elimination. It yields worst-case bounds of $3.1N-o(N)$ \cite{LY21} and, as applied by Mishra and Santhanam, $4N-O(\log N)$ \cite{MS26}. On average it gives bounds below $3N$, at a smaller advantage than ours \cite{CK16,GKST18}. If XOR gates are not allowed, the technique gets to $5N-o(N)$ in the worst case \cite{IM02}. McGuire, Schlesinger and Williams \cite{MSW26} reach $4.56N$ by a route close to that of Section~\ref{sec:cut}, through the cutwidth of cubic graphs and sumset extractors. Their bound also holds on average, at an advantage $N^{-\Omega(1)}$, and a computer-assisted cut raises the worst-case constant to $4.61$. Entries to the CircuitBreaker benchmark \cite{Cir26} narrow the cut further and report $5.13N$ in the worst case, for all large $N$. Another entry there states its starting length and reports $4N-13N^{4/5}$ for every $N\ge2^{25}$. Weis \cite{Wei26} derives from a theorem on list distinctness \cite{Ope26} a superlinear bound in the worst case, for all large $N$. Zamir \cite{Zam26} announced the same consequence, and Zhou \cite[Theorem~7.17]{Zho26} gives an account of it. Two companion notes also go further than we do, with results that hold only for extraordinarily long inputs. In one, the cutting argument of Section~\ref{sec:cut} is developed further and reaches $5.23N$ \cite{note-beyond-five-n-gates}. In the other, diagonalization proves a superlinear bound \cite{note-p-needs-superlinear-circuits}. No proof in this paper depends on any companion note.
-
-
-
-%% ---- protocol.tex ----
 \section{Specification}\label{unconditional-key-agreement-concrete:sec:protocol}
-Below we give a precise version of the protocol from Section~\ref{sec:stages}. It begins with Alice sending a public string $t$ and a seed $\sigma_0$. After each party has made its pass, $K$ stages follow. Most of the detail serves one of three purposes.
+We now specify the key-agreement protocol in full detail. It begins with Alice sending a public string $t$ and a seed $\sigma_0$. After each party has made its pass, $K$ stages follow. Most of the detail serves one of three purposes.
 \begin{itemize}
 \item \emph{Searching few stored symbols.} A party deals its symbols into piles called \emph{classes}. The dealing is done by a small network of \emph{switches} with secret settings, which routes one of a few neighboring rows to each place in a class.
 \item \emph{Finding matches cheaply.} Since the parties' positions rarely agree and it would be wasteful to compare them row by row, the places of a class are grouped into \emph{buckets}. Within a bucket Alice uses at most four positions (one per stage that will visit it), whereas Bob runs through all positions in a secret order. When Alice names a position, Bob can name a place where he used it. The probability that she also used it there is $1/4$ or $1/2$. They then compare the settings along their two routes to that place and learn whether their symbols came from the same row.
 \item \emph{Keeping the transcript uniform.} Some secrets follow from others that have been disclosed: Bob's order is an affine map, and the routes to different classes share switches. The parties track these dependencies. Rather than send anything that is already determined, they send fresh random bits, in which case that bucket does not contribute to the stage.
 \end{itemize}
-The main parameters are listed in Table~\ref{unconditional-key-agreement-concrete:tab:notation}. Two of them, $g$ and $c_0$, are zero at all sizes below $2^{60}$ and can be ignored on a first reading.
-
-\begin{table}[htbp]
-\centering\small
-\begin{tabular}{@{}llll@{}}
-\toprule
-symbol & meaning & at size $2^{43}$ & at size $2^{50}$\\
-\midrule
-$r$ & bits per position & $8$ & $10$\\
-$b$ & bits per block & $201$ & $835$\\
-$\lambda$ & blocks per row, and bits per symbol & $29$ & $40$\\
-$2^g$ & rows per unit & $1$ & $1$\\
-$2^{e_{\max}}$ & units per tile & $8$ & $16$\\
-$2^a=2^{c_0+r-g}$ & tiles per group & $256$ & $1024$\\
-$\Gamma$ & number of groups in the public string & $169\,629$ & $489\,067$\\
-$q$ & number of bits in the public string & about $2^{40.88}$ & about $2^{47.93}$\\
-$\mathcal Y$ & classes, a prefix code (word lengths) & $3,3,3,3,2,2$ & $4,4,3,3,3,2,2$\\
-$K$ & stages & $20$ & $27$\\
-$\theta$ & order of independence of the masks & $28$ & $30$\\
-\bottomrule
-\end{tabular}
-\caption{The main parameters of the protocol, with the values from Section~\ref{unconditional-key-agreement-concrete:sec:params}. The terms are defined in Sections~\ref{unconditional-key-agreement-concrete:sec:block} to~\ref{unconditional-key-agreement-concrete:sec:seeds}.}\label{unconditional-key-agreement-concrete:tab:notation}
-\end{table}
+In $\Pi_{430000}$, both $g$ and $c_0$ are zero; the complete parameter set is given in Section~\ref{sec:params}.
 
 \subsection{The base code}\label{unconditional-key-agreement-concrete:sec:block}
-We met this code in Section~\ref{sec:lookups}. A \emph{position} is a vector $z\in\F_2^r$.
+A \emph{position} is a vector $z\in\F_2^r$.
 
 \begin{definition}[base code]\label{unconditional-key-agreement-concrete:def:block}
 A \emph{base code} is given by $n_{\mathrm f}\ge1$ rooted binary trees, the \emph{formulas}, with $n_\wedge$ inner vertices in all. Each formula has between $2$ and $r-2$ leaves, and each leaf is labeled with a linear form on $\F_2^r$. A \emph{block} $x$ consists of $b=2n_\wedge+1$ bits: a bit $x_0$, and a bit $x_w$ for each vertex $w$ that is not a root.
@@ -363,7 +91,7 @@ A \emph{base code} is given by $n_{\mathrm f}\ge1$ rooted binary trees, the \emp
 At a position $z$, the value of a leaf $w$ is its linear form at $z$ plus $x_w$. The value of an inner vertex $w$ is the product of the values of its two children, plus $x_w$ if $w$ is not a root. The \emph{code bit} $V(x,z)$ is $x_0$ plus the sum of the values of the roots. The \emph{codeword} of $x$ is the function $V(x,\cdot)$.
 \end{definition}
 
-The linear forms are taken from a list that extends the $r$ coordinates by $n_{\mathrm s}$ forms, each the sum of two earlier entries. Given their values, a code bit is computed with $3n_\wedge+n_{\mathrm f}$ gates. Our code for $r=10$, for example, has $n_\wedge=417$ and $n_{\mathrm f}=72$, so that the count is $1323$ gates for a code bit of a block of $835$ bits. Different blocks may have the same codeword; Section~\ref{unconditional-key-agreement-concrete:sec:collisions} bounds the resulting loss of entropy.
+The linear forms are taken from a list that extends the $r$ coordinates by $n_{\mathrm s}$ forms, each the sum of two earlier entries. Given their values, a code bit is computed with $3n_\wedge+n_{\mathrm f}$ gates. In our protocol $\Pi_{430000}$ we use a single formula ($n_{\mathrm f}=1$, $n_{\mathrm s}=0$) with $r-2$ distinct coordinate leaves, so $n_\wedge=r-3$, $b=2r-5$, and $3n_\wedge+n_{\mathrm f}=3r-8$; Section~\ref{unconditional-key-agreement-concrete:sec:collisions} proves that this base code is injective ($\Upsilon=0$).
 
 A \emph{row} consists of $\lambda$ blocks and has $L=\lambda b$ bits. The bits of $t$ in the row $\varrho$ make up the string $t_\varrho$. The \emph{symbol} $V(t_\varrho,z)\in\F_2^\lambda$ of the row at position $z$ is the vector of the code bits of its blocks at $z$. Thus rows are encoded by the $\lambda$-fold interleaving of the base code.
 
@@ -593,9 +321,9 @@ The sum of the numbers of bits of $J$ in these sets has expectation at most $\de
 
 
 
-%% ---- size.tex ----
+
 \section{The circuits of the parties}\label{unconditional-key-agreement-concrete:app:size}
-Terms of lower order are not negligible next to a $7\%$ margin, so we count every node. The counts are exact for the circuits generated by \texttt{code/protocol}, which does not simplify gates that read constants. We do not need the counts again until Section~\ref{unconditional-key-agreement-concrete:sec:params}.
+We count every coin and gate exactly. The counts are exact for the circuits generated by \texttt{code/protocol/circuit.py} and implemented in \texttt{code/protocol/parameters.py}, and we evaluate them directly on $\Pi_{430000}$ in Section~\ref{sec:params}.
 
 We assume that the fields $\F_{2^{m_j}}$ and $\F_{2^{v_j}}$ are given by trinomials. The circuits have one new parameter, an integer $d_0\ge1$. We denote the number of blocks in a unit by $\lambda'=2^g\lambda$ and abbreviate $\binom a{\le k}=\sum_{i\le k}\binom ai$.
 
@@ -712,19 +440,7 @@ U^{\mathrm{hash}}_j={}&f\bigl((\lceil C'/2\rceil-1+\lceil C/C'\rceil)\operatorna
 
 
 \clearpage
-\partheading{III}{The proof of security}
 
-%% ---- plan.tex ----
-\phantomsection\label{sec:plan}%
-The proof follows Sections~\ref{sec:cut} and~\ref{sec:turns}. It opens in Section~\ref{unconditional-key-agreement-concrete:sec:extraction} with the bounded-storage step, in which a stage extracts a uniform seed from entropy in the public string. Section~\ref{unconditional-key-agreement-concrete:sec:kernel} draws Eve's circuit as a cubic graph. We show in Section~\ref{unconditional-key-agreement-concrete:sec:security} that the halves of a suitably colored circuit must take turns, and in Section~\ref{unconditional-key-agreement-concrete:sec:circuit-monotone} that every small circuit is equivalent to a suitably colored one. The numbers are filled in last, in Section~\ref{unconditional-key-agreement-concrete:sec:params}. Two tools unrelated to the protocol, the count of subfunctions and the random cut, are stated where they are used and proved in Part~IV.
-
-Four of the steps are done by finite computation in integer or rational arithmetic. They cover the entropy that the code loses (Section~\ref{unconditional-key-agreement-concrete:sec:collisions}), the conditions on the parameters (Section~\ref{unconditional-key-agreement-concrete:sec:finite-ranges}), the last case in the count of subfunctions (Lemma~\ref{unconditional-key-agreement-concrete:fb:sub-short}), and the constants of the cut (Lemma~\ref{unconditional-key-agreement-concrete:lem:coefficients} and Section~\ref{unconditional-key-agreement-concrete:sec:monotone-rule}). The programs are in the folder \texttt{code}.
-
-The folder \texttt{lean} holds a proof in Lean~4 \cite{dMU21}, with Mathlib, of Theorems~\ref{thm:explicit}, \ref{thm:fiveN} and~\ref{unconditional-key-agreement-concrete:thm:explicit}. It gives the constants of these theorems and has no hypotheses. It follows our outline, but uses a simpler hard function and a close variant of the protocol, with $19$ stages at size $2^{43}$. Its parameters and its rules for the cut are its own, so it does not check our tables or programs. The attacks of Section~\ref{sec:attacks} are not formalized.
-
-
-
-%% ---- extraction.tex ----
 \section{Each stage is an extractor}\label{unconditional-key-agreement-concrete:sec:extraction}
 We study what happens when the public string has enough min-entropy and the seed of a stage is uniform and independent of it. In that case the next seed comes out close to uniform, as we show in Proposition~\ref{unconditional-key-agreement-concrete:prop:extract}. We argue by sampling and then extracting \cite{NZ96,Vad04}: the entropy of the string is also in its encoding, the sampled symbols catch their share of it, and the hash function extracts that share. Lu~\cite{Lu04} likewise samples from an encoding that can be read locally. Initially we have only a few percent of $q$ bits, so each of these steps must lose very little. The first four subsections are devoted to setting them up.
 
@@ -767,11 +483,12 @@ For every $\msgs$, a uniform sampler seed for stage $j$ overflows with probabili
 For $\mu_j=1$ a window has at most $2^\kappa$ buckets. Otherwise apply Lemmas~\ref{unconditional-key-agreement-concrete:lem:sampling} and~\ref{unconditional-key-agreement-concrete:lem:tail} to each window. Without overflow there are at most $2^\kappa N'_j\le N_j/\mu_j+2^\kappa$ sampled rows, and the at most $2^\kappa$ successful buckets of a window are consecutive among all successful buckets.
 \end{proof}
 
+
 \subsection{Collisions in the base code}\label{unconditional-key-agreement-concrete:sec:collisions}
 
 The \emph{multiplicity} $\operatorname{mult}(x)\ge1$ of a block $x$ is the number of blocks with the same codeword. The multiplicity of a list of blocks is the product of their multiplicities. The \emph{entropy loss} of the base code is $\Upsilon=\log\E\operatorname{mult}(x)$ for a uniform block $x$. A public string $t$ is \emph{exceptional} if $\log\operatorname{mult}(t)>\Upsilon q/b+60$. By Markov's inequality, at most a fraction $2^{-60}$ of the public strings are exceptional.
 
-We regard codewords as multilinear polynomials in $z$. Consider a set $\mathcal W$ of non-root vertices of one formula whose subtrees are disjoint. Let $d(\mathcal W)$ be the number of leaves of the formula outside these subtrees, let $\Pi_{\mathcal W}$ be the product of their linear forms, and let $\Omega_{\mathcal W}$ be the homogeneous part of $\Pi_{\mathcal W}$ of degree $d(\mathcal W)$. We omit the braces around the elements of $\mathcal W$. When we multiply out in Definition~\ref{unconditional-key-agreement-concrete:def:block}, we obtain
+We regard codewords as multilinear polynomials in $z\in\F_2^r$. Consider a set $\mathcal W$ of non-root vertices of one formula whose subtrees are disjoint. Let $d(\mathcal W)$ be the number of leaves of the formula outside these subtrees, let $\Pi_{\mathcal W}$ be the product of their linear forms, and let $\Omega_{\mathcal W}$ be the homogeneous part of $\Pi_{\mathcal W}$ of degree $d(\mathcal W)$. We omit the braces around the elements of $\mathcal W$. Multiplying out in Definition~\ref{unconditional-key-agreement-concrete:def:block} gives
 \begin{equation}\label{unconditional-key-agreement-concrete:eq:expansion}
 V(x,\cdot)=x_0+\sum_{\text{formulas}}\ \sum_{\mathcal W}\Pi_{\mathcal W}\prod_{w\in \mathcal W}x_w .
 \end{equation}
@@ -785,27 +502,12 @@ If the $2n_\wedge$ polynomials $\Omega_w$ are linearly independent over $\F_2$, 
 Suppose that two blocks differ in a bit other than $x_0$, and let $d\ge1$ be the largest $d(w)$ among the vertices $w$ at which they differ. By~\eqref{unconditional-key-agreement-concrete:eq:expansion}, the part of degree $d$ of the difference of their codewords is a non-empty sum of polynomials $\Omega_w$. If they differ only in $x_0$, the difference is $1$.
 \end{proof}
 
-By computation, our codes for $r\ge9$ satisfy this hypothesis. In the case $r=8$, we save gates by using more formulas of the largest size than the hypothesis permits. In each of the $20$ formulas of the code, both children of the root have three leaves in their subtrees. It follows that $b=201$. The linear forms are listed in \texttt{code/protocol/data}.
-
-\begin{lemma}\label{unconditional-key-agreement-concrete:lem:collisions}
-The base code with $r=8$ has $\Upsilon\le0.02$.
-\end{lemma}
+\begin{corollary}[single-formula base code]\label{cor:single-formula}
+For every integer $r\ge4$, let the base code consist of a single rooted binary tree ($n_{\mathrm f}=1$, $n_{\mathrm s}=0$) with $r-2$ leaves labeled by the distinct coordinates $z_0,z_1,\dots,z_{r-3}$. Then $n_\wedge=r-3$, $b=2r-5$, and $\Upsilon=0$.
+\end{corollary}
 
 \begin{proof}
-Call $6-d(w)\in\{1,2,3\}$ the \emph{weight} of a vertex $w$, and write $x^{(k)}$ for the bits of a block at the vertices of weight $k$. For a block $e$ put $\Omega'_w(e^{(1)})=\sum_ve_v\Omega_{w,v}$, where $v$ ranges over the leaves of the formula of $w$ outside the subtree of $w$. By~\eqref{unconditional-key-agreement-concrete:eq:expansion}, for $1\le k\le4$ the part of degree $6-k$ of $V(x+e,\cdot)+V(x,\cdot)$ equals
-\begin{equation}\label{unconditional-key-agreement-concrete:eq:collision}
-\sum_{w\text{ of weight }k}e_w\Omega_w+\sum_{w\text{ of weight }k-1}x_w\Omega'_w(e^{(1)})+\Theta_k ,
-\end{equation}
-where $\Theta_1=0$ and $\Theta_k$ depends only on $e^{(1)},\dots,e^{(k-1)}$ and $x^{(1)},\dots,x^{(k-2)}$.
-
-\step{1}{a sum of powers of two} Suppose that $x$ and $x+e$ have the same codeword, so that \eqref{unconditional-key-agreement-concrete:eq:collision} vanishes for each $k$. For $k=1$ this says that $e^{(1)}$ lies in a certain linear space $\mathcal K$. In our code $\mathcal K$ has dimension $64$, and the $\Omega_w$ of weights $2$ and $3$ are linearly independent. So $e^{(1)}$ and $x^{(1)},\dots,x^{(k-1)}$ determine $e^{(k)}$ for $k=2,3$, and $e^{(1)}$ and $x$ determine $e$.
-
-For $y\in\mathcal K$ let $\rho_k(y)$ be the rank of the $\Omega'_w(y)$ of weight $k-1$ modulo the span of the $\Omega_w$ of weight $k$. Fix $e^{(1)}=y$, and choose $x^{(1)},x^{(2)},x^{(3)}$ uniformly, in this order. For $k=2,3,4$, if the earlier equations have a solution, then it extends to a solution of equation $k$ with probability at most $2^{-\rho_k(y)}$ over $x^{(k-1)}$. Hence
-\begin{equation}\label{unconditional-key-agreement-concrete:eq:collision-sum}
-\E\operatorname{mult}(x)\le1+\sum_{y\in\mathcal K\setminus\{0\}}2^{-\rho_2(y)-\rho_3(y)-\rho_4(y)} .
-\end{equation}
-
-\step{2}{the computation} Take any space of linear functionals that vanish on the $\Omega_w$ of weight $k$. At least a fraction $2^{-\rho_k(y)}$ of them also vanish on all $\Omega'_w(y)$ of weight $k-1$, and for a fixed functional this is a linear condition on $y$. So we obtain an upper bound if we omit the factor $2^{-\rho_k(y)}$, restrict the sum to the subspace that this condition defines, and average over the functionals. The program in \texttt{code/collisions} does this for $k=2,3,4$ in turn, with spaces of at most $2^{28}$ functionals, and finds that the right-hand side of~\eqref{unconditional-key-agreement-concrete:eq:collision-sum} is at most $2^{0.02}$.
+A rooted binary tree with $r-2$ leaves has $n_\wedge=r-3$ inner vertices and $2n_\wedge=2(r-3)$ non-root vertices. For each non-root vertex $w$, let $S_w\subsetneq\{0,1,\dots,r-3\}$ be the set of indices of the leaves in the subtree rooted at $w$. Every vertex has at least one leaf in its subtree, and every inner vertex has two children with disjoint non-empty leaf sets; hence distinct non-root vertices $w\ne w'$ satisfy $S_w\ne S_{w'}$ (if neither is an ancestor of the other then $S_w\cap S_{w'}=\emptyset$; if $w$ is a strict ancestor of $w'$ then $S_{w'}\subsetneq S_w$). Therefore the complement sets $\{0,\dots,r-3\}\setminus S_w$ are pairwise distinct, so the $2n_\wedge$ polynomials $\Omega_w=\prod_{i\notin S_w}z_i$ are pairwise distinct multilinear monomials in $z_0,\dots,z_{r-3}$. Distinct monomials are linearly independent over $\F_2$, so Lemma~\ref{unconditional-key-agreement-concrete:lem:injective} yields $\Upsilon=0$.
 \end{proof}
 
 \subsection{List decoding from erasures}
@@ -836,6 +538,18 @@ Let $Z_0$ be a set of at most $k_0$ positions, and let $P_z$ be a probability di
 A polynomial of degree below $r$ has an even number of non-zero values, so the differences of codewords are orthogonal to all polynomials of degree at most $2$. By Lemma~\ref{unconditional-key-agreement-concrete:lem:rank}, at most $2^{|Z|-R(|Z|)}$ codewords have given values outside a set $Z$ of positions.
 
 Each factor of the product is at most $1$, so we may assume that $|Z_0|=k_0$. Choose a symbol from $P_z$ for each $z$, and let $Z$ contain $Z_0$ and each other position with probability $2^{-\chi}$, all independently. The sum is the expected number of $\lambda$-tuples of codewords that have the chosen symbols outside $Z$, and the probability that $|Z|=k_0+k$ is at most $\binom{2^r-k_0}k2^{-\chi k}$.
+\end{proof}
+
+
+\begin{corollary}\label{cor:M-bound}
+If $0\le k_0\le 7$ and $\chi=\lambda+r$, then $M(k_0,\chi)<4$.
+\end{corollary}
+
+\begin{proof}
+Every integer in $\{0,1,\dots,6\}$ has at most two ones in its binary expansion, so $R(m)=m$ for $0\le m\le7$. Because $R$ is non-decreasing, $R(k_0+k)\ge R(k_0)=k_0$ for all $k\ge0$, whence $k_0+k-R(k_0+k)\le k$. Substituting $\chi=\lambda+r$ into~\eqref{unconditional-key-agreement-concrete:eq:M} gives
+\[
+M(k_0,\lambda+r)\le\sum_{k=0}^{2^r-k_0}\binom{2^r-k_0}{k}\,2^{-rk}=\bigl(1+2^{-r}\bigr)^{2^r-k_0}<e<4.\qedhere
+\]
 \end{proof}
 
 \subsection{The hash function}
@@ -930,15 +644,15 @@ where the product is over the addressed rows and positions of the successful buc
 
 
 
-%% ---- kernel.tex ----
+
 \section{From circuits to cubic multigraphs}\label{unconditional-key-agreement-concrete:sec:kernel}
-The count $N=2(S-q)$ from Section~\ref{sec:cut} is treated rigorously in this section. Along the way we remove an obstacle that the earlier discussion passed over: many inputs may sit on one edge, in which case a random cut does not divide them evenly. The arguments are all independent of the protocol.
+In this section we convert an arbitrary Boolean circuit into a reduced circuit graph and its cubic kernel multigraph of $N=2(S-q'+q_0+1)$ vertices, isolating any pieces that carry many inputs. The arguments are independent of the protocol.
 
 Multigraphs are finite, with loops and parallel edges allowed. Every edge, including a loop, consists of two \emph{half-edges}. A multigraph is \emph{cubic} if each vertex has three half-edges.
 
 \subsection{A normal form}
 
-We consider Boolean functions $A(\omega,p)$, where $\omega$ has $q'\ge2$ bits and the possibly empty string $p$ is hard-wired into the functions at the gates. Later, $\omega$ will contain the public string. Condition~(iii) below is needed only in Section~\ref{unconditional-key-agreement-concrete:sec:circuit-monotone}.
+We consider Boolean functions $A(\omega,p)$, where $\omega$ has $q'\ge2$ bits and the possibly empty string $p$ is hard-wired into the functions at the gates. Later, $\omega$ will contain the public string. Condition~(iii) below is needed only in Section~\ref{sec:circuit-local}.
 
 \begin{definition}[circuit graph in normal form]\label{unconditional-key-agreement-concrete:def:wiring}
 A \emph{circuit graph of size $S$} is a directed acyclic graph whose \emph{nodes} are $q'$ \emph{inputs}, one for each bit of $\omega$, and $S$ \emph{gates}, numbered from $1$ to $S$, such that
@@ -1007,9 +721,9 @@ The sum of $\min(k,2)$ over all pieces increases, and the number of inputs stays
 
 
 
-%% ---- chain.tex ----
+
 \section{The halves take turns}\label{unconditional-key-agreement-concrete:sec:security}
-We carry out the argument of Section~\ref{sec:turns} for a circuit equipped with a coloring. Fix valid parameters and let $q'=q+\ell_0$ be the length of $\omega=(\sigma_0,t)$. In keeping with the ideal distribution, we take $(\omega,\msgs)$ to be uniform. By Lemma~\ref{unconditional-key-agreement-concrete:lem:state}, the seeds $\sigma_j$ are functions of $(\omega,\msgs)$.
+We now carry out the alternating-turns argument for a circuit equipped with a coloring and stage times. Fix valid parameters and let $q'=q+\ell_0$ be the length of $\omega=(\sigma_0,t)$. In keeping with the ideal distribution, we take $(\omega,\msgs)$ to be uniform. By Lemma~\ref{unconditional-key-agreement-concrete:lem:state}, the seeds $\sigma_j$ are functions of $(\omega,\msgs)$.
 
 \subsection{A condition on the coloring}
 
@@ -1052,7 +766,7 @@ Then, for uniform and independent $\omega$, $\msgs$ and $U\in\bits^{128}$,
 \end{theorem}
 
 \subsection{What one half knows about the other}
-We consider two values of $\omega$ equivalent for stage $j$ if they look the same to the half outside $V_j$, even when it has the gift from Section~\ref{sec:turns}. The strategy in that gift is the function $M_j$ below. The argument uses two facts about the gift. Lemma~\ref{unconditional-key-agreement-concrete:lem:rectangle} shows that it is determined by what the half $V_j$ knew when the previous stage ended. Lemma~\ref{unconditional-key-agreement-concrete:lem:cells} shows that it is short and that most equivalence classes are large as a result.
+We consider two values of $\omega$ equivalent for stage $j$ if they look the same to the half outside $V_j$, even given the subfunction $M_j$ computed by the gates in $L_j$. The argument uses two facts about the gift. Lemma~\ref{unconditional-key-agreement-concrete:lem:rectangle} shows that it is determined by what the half $V_j$ knew when the previous stage ended. Lemma~\ref{unconditional-key-agreement-concrete:lem:cells} shows that it is short and that most equivalence classes are large as a result.
 
 In this subsection and the next, we work with a fixed choice of circuit graph, times and coloring satisfying~\eqref{unconditional-key-agreement-concrete:eq:surplus}. For each $(\msgs,\mathbf{k})$, we fix functions at the gates according to Definition~\ref{unconditional-key-agreement-concrete:def:wiring}. Note that the objects defined below depend on $(\msgs,\mathbf{k})$. Let $X_j^+=X_j$, except that the output is added to $X_K^+$ if it lies in $V_K$.
 
@@ -1159,48 +873,28 @@ Summing over $\mathbf{k}$ gives $\Pr[A(\omega,\msgs,\sigma_K)=y]\ge\Pr[A(\omega,
 
 
 
-%% ---- coloring.tex ----
-\section{Coloring a circuit at random}\label{unconditional-key-agreement-concrete:sec:circuit-monotone}
-Theorem~\ref{unconditional-key-agreement-concrete:thm:chain} needs one coloring that is simultaneously good for all $K$ intervals. We find it by coloring the kernel at random and controlling the fluctuations. Theorem~\ref{unconditional-key-agreement-concrete:thm:criterion-monotone} states the outcome as a criterion for security, purely in terms of the parameters of the protocol.
 
-\subsection{The random cut}
-The cut is described by random signs.
-Edges as well as vertices receive signs, with each half-edge taking the sign of its edge. A vertex is \emph{bichromatic} if its three half-edges do not all have the same sign. The \emph{four signs at} a vertex are the sign of the vertex and those of its half-edges.
+\section{Coloring a circuit via a local rule}\label{sec:circuit-local}
+Theorem~\ref{unconditional-key-agreement-concrete:thm:chain} requires a single coloring of the circuit that is simultaneously good for all $K$ intervals. We obtain it by transferring a local coloring rule from the infinite cubic tree $\Tree$ to the kernel $G$ and controlling fluctuations via an elementary chromatic-number sub-Gaussian bound.
 
-\begin{theorem}\label{unconditional-key-agreement-concrete:thm:monotone}
-Let $c$ and $\Lambda$ be as in a row of Table~\ref{unconditional-key-agreement-concrete:tab:rules}. For every cubic multigraph $G=(V,E)$ there are random signs $(x,m)\in\signs^E\times\signs^V$ with the following properties.
+\subsection{The random vertex coloring}
+
+\begin{theorem}\label{thm:local-cut}
+Put $\nu=797693\cdot10^{-7}=0.0797693$, $c=\frac{3}{2}\nu=0.11965395$, $\mu_0=336\cdot10^{-7}=0.0000336$, and $\Lambda=2^{428606}$. For every cubic multigraph $G=(V,E)$ there is a random vertex coloring $\mathrm{col}\colon V\to\signs$ with the following properties.
 \begin{enumerate}[label=\textup{(\alph*)}]
-\item The pairs $(x,m)$ and $(-x,-m)$ have the same distribution.
-\item Each vertex $v$ is bichromatic with probability at most $c$. Two given half-edges at $v$ have different signs with probability at most $2c/3$, and the sign of a given half-edge at $v$ differs from $m_v$ with probability at most $c/3$.
-\item For $v\in V$ let $F_v$ and $F'_v$ be non-decreasing functions of the four signs at $v$, with values in intervals of lengths $l_v$ and $l'_v$. Then $F=\sum_v(F_v-F'_v)$ satisfies
+\item \emph{Uniform marginal with tiny bias.} There is a constant $\mu\in[-\mu_0,\mu_0]$ such that $\E[\mathrm{col}(v)]=\mu$ for every $v\in V$.
+\item \emph{Edge cut bound.} Every edge $e=uv\in E$ satisfies $\Pr[\mathrm{col}(u)\ne\mathrm{col}(v)]\le\nu=2c/3$.
+\item \emph{Sub-Gaussian concentration for $1$-neighborhood functions.} For each $v\in V$, let $F_v$ be a real-valued function of $\{\mathrm{col}(u):\dist_G(u,v)\le1\}$ taking values in an interval of length $l_v$. Then $F=\sum_{v\in V}F_v$ satisfies
 \[
-\E\exp(F-\E F)\le\exp\Bigl(\frac\Lambda8\sum_v(l_v^2+l_v'^2)\Bigr)\qquad\text{and}\qquad\Var F\le\frac\Lambda4\sum_v(l_v^2+l_v'^2).
+\E\exp(F-\E F)\le\exp\Bigl(\frac\Lambda8\sum_{v\in V}l_v^2\Bigr)\qquad\text{and}\qquad\Var F\le\frac\Lambda4\sum_{v\in V}l_v^2 .
 \]
 \end{enumerate}
 \end{theorem}
 
-Part~(c) asserts that $F$ is sub-Gaussian, with $\Lambda$ times the variance parameter that we would get from Hoeffding's lemma for independent terms.
-
-\begin{table}[htbp]
-\centering\small
-\begin{tabular}{@{}cllcrccl@{}}
-\toprule
-row & \multicolumn{1}{c}{$c$} & \multicolumn{1}{c}{$\Lambda$} && $R$ & $b_1$ & $b_2$ & \multicolumn{1}{c}{$\sigma$}\\
-\midrule
-1 & $0.129957$ & $2.47\cdot10^{7}$ && $8$ & $1.383026$ & $0.482948$ & $0.035$\\
-2 & $0.12781$ & $4.89\cdot10^{8}$ && $9$ & $1.390667$ & $0.486955$ & $0.05$\\
-3 & $0.12515$ & $3.32\cdot10^{11}$ && $12$ & $1.396951$ & $0.489934$ & $0.05$\\
-4 & $0.12418$ & $5.59\cdot10^{13}$ && $14$ & $1.400464$ & $0.491816$ & $0.05$\\
-5 & $0.12296$ & $1.04\cdot10^{18}$ && $16$ & $1.404468$ & $0.494036$ & $0.05$\\
-\bottomrule
-\end{tabular}
-\caption{The constants of Theorem~\ref{unconditional-key-agreement-concrete:thm:monotone}, and the parameters of its proof.}\label{unconditional-key-agreement-concrete:tab:rules}
-\end{table}
-
-The proof spans Sections~\ref{unconditional-key-agreement-concrete:sec:field} to~\ref{unconditional-key-agreement-concrete:sec:monotone-rule}.
+Theorem~\ref{thm:local-cut} is proved in Section~\ref{sec:tree-cut}. Unlike a monotone-cut bound, part~(c) applies directly to arbitrary bounded $1$-neighborhood functions without splitting into monotone components.
 
 \subsection{The coloring}
-Recall from Definition~\ref{unconditional-key-agreement-concrete:def:surplus} that $P_j$ consists of the first $\tau_j$ gates, and that we are looking for a lower bound on $h_j=(1-\delta_j)|I_j|-|X_j|-\varphi|L_j|$. Fix valid parameters with $\delta^*=\max_j\delta_j\le1/20$, integers $S^+>S>q'$, and a row $(c,\Lambda)$ of Table~\ref{unconditional-key-agreement-concrete:tab:rules}. These always satisfy $K\ge2$ and $c\le0.13$. We apply Lemma~\ref{unconditional-key-agreement-concrete:lem:reduce} to the adversary's circuit graph of size $S$, taking $s=S^+-S$. In the first case of that lemma, where the adversary's function depends on some of its inputs only through a shorter string, we replace the circuit by a much larger one. The new circuit computes this string first and is cut at that point.
+Recall from Definition~\ref{unconditional-key-agreement-concrete:def:surplus} that $P_j$ consists of the first $\tau_j$ gates, and that we seek a lower bound on $h_j=(1-\delta_j)|I_j|-|X_j|-\varphi|L_j|$ with $\varphi=2/3$. Fix valid parameters with $\delta^*=\max_j\delta_j\le1/20$, integers $S^+>S>q'$, and the constants $\nu,c,\mu_0,\Lambda$ of Theorem~\ref{thm:local-cut} (with $K\ge2$). We apply Lemma~\ref{unconditional-key-agreement-concrete:lem:reduce} to the adversary's circuit graph of size $S$, taking $s=S^+-S$. The bottleneck case~(i) is handled exactly as before.
 
 \begin{lemma}\label{unconditional-key-agreement-concrete:lem:few-subfunctions}
 Let $A(\omega,\msgs,\mathbf k)$ satisfy Lemma~\ref{unconditional-key-agreement-concrete:lem:reduce}\textup{(i)} with $s\le q/10$. If the right-hand side of~\eqref{unconditional-key-agreement-concrete:eq:surplus} is at most $q/2$ for $j<K$ and at most $(1-4\delta_K)s$ for $j=K$, then $A$ satisfies the conclusion of Theorem~\ref{unconditional-key-agreement-concrete:thm:chain}.
@@ -1210,279 +904,166 @@ Let $A(\omega,\msgs,\mathbf k)$ satisfy Lemma~\ref{unconditional-key-agreement-c
 Theorem~\ref{unconditional-key-agreement-concrete:thm:chain} allows any number of gates, and its proof does not use conditions (ii) and (iii) of Definition~\ref{unconditional-key-agreement-concrete:def:wiring}. Compute $A$ by two universal circuits, that is, graphs on which every function of their inputs is computable. The first reads $J$ and outputs the index of the subfunction, which has $|J|-s$ bits. The second reads this index and the other inputs. Let these circuits be the intervals $K-1$ and $K$, and let $V_K$ consist of $J$ and the first circuit. Then all $L_j$ are empty, and $h_K\ge(1-\delta_K)|J|-(|J|-s)\ge(1-4\delta_K)s$. For $j<K$ the set $X_j$ is empty and $I_j$ contains all inputs outside $J$, so $h_j\ge q/2$.
 \end{proof}
 
-In the second case we use the random cut.
-Roughly, it assigns to each color half of the inputs and half of the gates of each interval. About $2c(S-q')$ wires cross between the colors, half of them in each direction. The number of these wires that cross up to time $\tau_j$ goes down by $4c/3$ for each gate after time $\tau_j$. The largest random deviation from these values increases $h_j$ for the stages of one color and decreases it for the others. For this reason we fix several choices of the times and let the size of this deviation determine which one we select.
-
-Fix reals $0=\vartheta_0<\vartheta_1<\dots<\vartheta_Q$, where $Q\ge1$, and $0<\alpha_j\le c/6$ and $\beta_j\ge0$ for $1\le j\le K$. There will be $Q$ choices of the times, the $k$-th for deviations between $\vartheta_{k-1}$ and $\vartheta_k$. The $\alpha_j$ and $\beta_j$ are included so that the tail bounds can be optimized. For $1\le k\le Q$ put
+In case~(ii) of Lemma~\ref{unconditional-key-agreement-concrete:lem:reduce}, we color the reduced circuit graph using Theorem~\ref{thm:local-cut}. Fix reals $0=\vartheta_0<\vartheta_1<\dots<\vartheta_Q$ ($Q\ge1$), $0<\alpha_j\le 2c/27$, and $\beta_j\ge0$ for $1\le j\le K$. Put
 \begin{gather}
-\gamma_j=\frac{4c}3-\frac{15\alpha_j}4,\qquad\varphi_j=\varphi+\frac{9\alpha_j}4,\qquad B_0=\frac{3S^++17q'+3}6,\notag\\
-\Theta_0=\frac{\Lambda B_0}{\vartheta_Q}\min\Bigl(\frac14,\ 2\exp\Bigl(-1-\frac{\vartheta_Q^2}{2\Lambda B_0}\Bigr)\Bigr)+\frac{\delta^*}2\sqrt{6\Lambda q'}+Q\sum_{j=1}^K\frac\Lambda{\alpha_j}\exp(-1-\beta_j),\label{unconditional-key-agreement-concrete:eq:theta-monotone}\\
+\gamma_j=\frac{4c}3-\frac{27\alpha_j}2,\qquad\varphi_j=(1+\mu_0)\varphi+10\alpha_j,\qquad B_0=\frac{3S^++17q'+3}6,\notag\\
+\Theta_0=\frac{\Lambda B_0}{\vartheta_Q}\min\Bigl(\frac14,\ 2\exp\Bigl(-1-\frac{\vartheta_Q^2}{2\Lambda B_0}\Bigr)\Bigr)+\frac{\delta^*}2\sqrt{6\Lambda q'}+Q\sum_{j=1}^K\frac\Lambda{\alpha_j}\exp(-1-\beta_j),\label{eq:theta-local}\\
 \Theta_{j,k}=\Theta_0+\frac{\Lambda\beta_j}{2\alpha_j}+\vartheta_k\ind{K-j\text{ is odd}}-\vartheta_{k-1}\ind{K-j\text{ is even}}+\log S.\notag
 \end{gather}
 For given times, let $u_j$ be the number of inputs that no gate in $P_j$ reads.
 
-\begin{proposition}\label{unconditional-key-agreement-concrete:prop:colour-monotone}
-Consider a circuit graph of size $S$ that satisfies Lemma~\ref{unconditional-key-agreement-concrete:lem:reduce}\textup{(ii)} with $s=S^+-S$, and $Q$ choices of the times. There are a coloring and an index $k$ such that, for the $k$-th choice and $1\le j\le K$,
+\begin{proposition}\label{prop:colour-local}
+Consider a circuit graph of size $S$ that satisfies Lemma~\ref{unconditional-key-agreement-concrete:lem:reduce}\textup{(ii)} with $s=S^+-S$, and $Q$ choices of the times. There are a coloring and an index $k\in\{1,\dots,Q\}$ such that, for the $k$-th choice and $1\le j\le K$,
 \begin{multline*}
-2h_j\ge(1-\delta_j)(q'+u_{j+1})-13\alpha_ju_{j+1}-2c(S^+-q'+u_K)\\
-+\gamma_j(S^+-\tau_j-u_j+u_K)-\varphi_j(\tau_j-\tau_{j-1})-\Theta_{j,k}.
+2h_j\ge(1-\delta_j)(q'+u_{j+1})-(24\alpha_j+\mu_0)u_{j+1}-2c(S^+-q'+u_K)\\
++\gamma_j(S^+-\tau_j-u_j+u_K)-\varphi_j(\tau_j-\tau_{j-1})-\Theta_{j,k}-\Bigl(1+\frac{\delta^*}2\Bigr)\mu_0q'.
 \end{multline*}
 \end{proposition}
 
 \begin{proof}
-Form the graphs $\widehat G$ and $G$ of Section~\ref{unconditional-key-agreement-concrete:sec:kernel} from the reduced circuit graph. The bound decreases with $S^+$, so we may assume that there are exactly $S^+$ gates, and then $G$ has $N=2(S^+-q'+u_K+1)$ vertices. The appended gates belong to no interval.
+Form the graphs $\widehat G$ and $G=(V,E)$ of Section~\ref{unconditional-key-agreement-concrete:sec:kernel} from the reduced circuit graph. The right-hand side is non-increasing in $S^+$ (since $0<\gamma_j<2c$), so we may assume that there are exactly $S^+$ gates, and then $G$ has $N=2(S^+-q'+u_K+1)$ vertices and $3N/2$ edges. The appended gates belong to no interval.
 
 Order the gates and fan-out vertices by time, with each gate after the fan-out vertices of the same time, and put the root last. The path of every edge of $G$ then enters its later endpoint. We \emph{assign} to a vertex $v$ of $G$ the vertex $v$ itself, and the inner vertices and inputs of its loop and of its edges to later vertices. Let $a_v$ be the number of these inputs, and let $o_v$ be the number of edges from $v$ to later vertices minus the number of those to earlier vertices. Every vertex other than the root has an edge to a later vertex, and if there are three, then each path that enters the vertex has an inner fan-out vertex. So at most five gates are assigned to $v$, and one of the following holds:
-\begin{equation}\label{unconditional-key-agreement-concrete:eq:vertex-cases}
+\begin{equation}\label{eq:vertex-cases}
 o_v=-1,\ a_v\le2;\qquad o_v=1,\ a_v\le4;\qquad o_v=3,\ 1\le a_v\le6 .
 \end{equation}
-A vertex with a loop is in the first case if it is the root, and otherwise in the second.
+A vertex with a loop is in the first case if it is the root, and otherwise in the second. Notice that $\sum_vo_v=0$ and $\sum_va_v=q'-u_K$.
 
-\step{1}{the colors} Take the random signs of Theorem~\ref{unconditional-key-agreement-concrete:thm:monotone}. Let $x_1,x_2,x_3$ be the signs of the half-edges at $v$, in the order of their other endpoints. If $v$ has at least two edges to later vertices, let $\mathrm{col}(v)$ be the sign of $2x_1+x_2+x_3+m_v$, and otherwise that of $x_1+x_2+x_3$. Give this color to everything that is assigned to $v$, and color the inputs that are not read arbitrarily.
+\step{1}{the colors} Take the random vertex coloring $\mathrm{col}\colon V\to\signs$ of Theorem~\ref{thm:local-cut}. Give the color $\mathrm{col}(v)$ to everything assigned to $v$, and color the inputs that are not read arbitrarily. We will ultimately use either $\mathrm{col}$ or $-\mathrm{col}$, so for each $\varsigma\in\signs$ we bound $h_j$ when $V_j$ is the set of nodes of color $\varsigma$. In Steps~2 to~4, the choice of times, the stage index $j$, and the sign $\varsigma\in\signs$ are fixed. The root and the vertices of time greater than $\tau_j$ are \emph{late}, and an edge of $G$ is late if at least one of its endpoints is late.
 
-A half-edge at $v$ \emph{disagrees} if its sign is not $\mathrm{col}(v)$. At most two half-edges at $v$ disagree, and at most one if $o_v=-1$. By Theorem~\ref{unconditional-key-agreement-concrete:thm:monotone}(b), the expected number of half-edges that disagree is
-\begin{itemize}
-\item at most $c$ among all three, since $\mathrm{col}(v)$ agrees with at least as many $x_i$ as $m_v$ does;
-\item at most $2c/3$ among the first two, since this number is $\ind{x_1\ne x_2}$; and
-\item at most $c/3$ for the first alone if the other two lead to later vertices, since it then disagrees only if $x_1\ne m_v$.
-\end{itemize}
-We will use $\mathrm{col}$ or $-\mathrm{col}$, so we bound $h_j$ for each $\varsigma\in\signs$ when $V_j$ is the set of nodes of color $\varsigma$. In Steps~2 to~4 the choice of the times and the index $j$ are fixed. The root and the vertices of time greater than $\tau_j$ are \emph{late}, and an edge of $G$ is late if it has a late endpoint.
-
-\step{2}{the late edges} We claim that the number of late edges is
-\begin{equation}\label{unconditional-key-agreement-concrete:eq:late-monotone}
+\step{2}{the late edges} Exactly as in the counting of edges entering late gates, the number $n$ of late edges satisfies
+\begin{equation}\label{eq:late-local}
 n\ge2(S^+-\tau_j-u_j+u_K)-\log S .
 \end{equation}
-Each of the $2(S^+-\tau_j)$ edges of $\widehat G$ that enter late gates lies in the piece of a late edge. Such a piece contains two of them for each late inner gate, and this gate is the only successor of an input. The piece contains at most one more, unless its path enters late gates at both ends. In that case the input at its inner fan-out vertex is read by no gate in $P_j$, or its inner gate is a sink of $P_j$. There are $u_j-u_K$ inputs in $\widehat G$ that $P_j$ does not read and at most $1+\log S$ sinks, and the loop at the root is a further late edge. This proves~\eqref{unconditional-key-agreement-concrete:eq:late-monotone}.
+Indeed, each of the $2(S^+-\tau_j)$ edges of $\widehat G$ that enter late gates lies in the piece of a late edge. Such a piece contains two of them for each late inner gate (the only successor of its input), and at most one more unless its path enters late gates at both ends, in which case either the input at its inner fan-out vertex is read by no gate in $P_j$ or its inner gate is a sink of $P_j$. There are $u_j-u_K$ inputs in $\widehat G$ unread by $P_j$, at most $1+\log S$ sinks (by Definition~\ref{unconditional-key-agreement-concrete:def:wiring}(iii)), and the loop at the root is a further late edge.
 
-\step{3}{the crossing wires} From each node in $X_j$ a path through fan-out vertices leads to a gate in $P_j$ of color $-\varsigma$, and these paths have no common edge. Colors change only where a piece enters its later endpoint. So at least $|X_j|$ edges of $G$ are not late and have an earlier endpoint $v$ of color $\varsigma$ and a later endpoint $v'$ of color $-\varsigma$. For every edge $vv'$,
-\begin{equation}\label{unconditional-key-agreement-concrete:eq:crossing-edge}
-2\ind{\mathrm{col}(v)=\varsigma,\ \mathrm{col}(v')=-\varsigma}\le(\text{the number of its halves that disagree})+\varsigma\,\frac{\mathrm{col}(v)-\mathrm{col}(v')}2 .
+\step{3}{the crossing wires} From each node in $X_j$ a path through fan-out vertices leads to a gate in $P_j$ of color $-\varsigma$, and these paths are edge-disjoint. Colors change only where a piece enters its later endpoint. Hence at least $|X_j|$ edges of $G$ are not late and have an earlier endpoint $v$ of color $\varsigma$ and a later endpoint $v'$ of color $-\varsigma$. For every edge $vv'\in E$ (including a loop $v=v'$), checking the four cases of $(\mathrm{col}(v),\mathrm{col}(v'))\in\signs^2$ gives the exact identity
+\begin{equation}\label{eq:crossing-edge-local}
+2\ind{\mathrm{col}(v)=\varsigma,\ \mathrm{col}(v')=-\varsigma}=\ind{\mathrm{col}(v)\ne\mathrm{col}(v')}+\varsigma\,\frac{\mathrm{col}(v)-\mathrm{col}(v')}2 .
 \end{equation}
-We separate terms that do not depend on the times from a term that has small variance when few edges are late. Let $C$ be the number of all half-edges that disagree, and $C'_v$ the number of those at $v$ that belong to late edges. Define $o'_v$ like $o_v$, counting only late edges. Among the nodes assigned to $v$, let $a'_v$ be the number of inputs that $P_{j+1}$ does not read, and $b'_v$ the number of gates of the $j$-th interval. Put
+Split each edge's cut indicator equally between its two half-edges: for each $v\in V$, let $C_v$ be half the number of bichromatic edges incident to $v$ (counted with multiplicity, so $C_v\in\{0,\frac12,1,\frac32\}$), and let $C'_v$ be half the number of late bichromatic edges incident to $v$. Thus $C=\sum_{v\in V}C_v$ is the total number of bichromatic edges in $G$, and $\sum_{v\in V}C'_v$ is the number of late bichromatic edges in $G$. Define $o'_v$ like $o_v$, counting only late edges, so $\sum_{v\in V}o'_v=0$. Among the nodes assigned to $v$, let $a'_v$ be the number of inputs that $P_{j+1}$ does not read (so $\sum_va'_v=u_{j+1}-u_K$), and let $b'_v$ be the number of gates in the $j$-th interval (so $\sum_vb'_v=\tau_j-\tau_{j-1}$). Put
 \begin{gather*}
 D=\sum_va_v\mathrm{col}(v),\qquad O=\sum_v\bigl((1-\delta^*/2)a_v-o_v/2\bigr)\mathrm{col}(v),\\
-z_v=(1-\delta_j)a'_v+\varphi b'_v,\qquad Y=\sum_v\bigl(C'_v+\varsigma(o'_v/2-z_v)\mathrm{col}(v)\bigr).
+z_v=(1-\delta_j)a'_v+\varphi b'_v,\qquad Y=\sum_vY_v,\qquad Y_v=C'_v+\varsigma\bigl(o'_v/2-z_v\bigr)\mathrm{col}(v).
 \end{gather*}
-We have $2|I_j|=q'+u_{j+1}+\varsigma\sum_v(a_v-a'_v)\mathrm{col}(v)$ and $2|L_j|=\tau_j-\tau_{j-1}+\varsigma\sum_vb'_v\mathrm{col}(v)$. So summing~\eqref{unconditional-key-agreement-concrete:eq:crossing-edge} over the edges that are not late gives
-\begin{equation}\label{unconditional-key-agreement-concrete:eq:decomposition}
-2h_j\ge(1-\delta_j)(q'+u_{j+1})-\varphi(\tau_j-\tau_{j-1})-C+\varsigma O-\delta^*|D|/2+Y .
+Let $\widetilde D=D-\E D$ and $\widetilde O=O-\E O$ denote the centered variables. By Theorem~\ref{thm:local-cut}(a), $|\E D|=|\mu|\sum_va_v\le\mu_0q'$ and $|\E O|=|\mu|\bigl|(1-\delta^*/2)(q'-u_K)-\frac12\sum_vo_v\bigr|\le\mu_0q'$. Because $2|I_j|=q'+u_{j+1}+\varsigma\sum_v(a_v-a'_v)\mathrm{col}(v)$ and $2|L_j|=\tau_j-\tau_{j-1}+\varsigma\sum_vb'_v\mathrm{col}(v)$, summing~\eqref{eq:crossing-edge-local} over the $3N/2-n$ non-late edges yields
+\begin{equation}\label{eq:decomposition-local}
+2h_j\ge(1-\delta_j)(q'+u_{j+1})-\varphi(\tau_j-\tau_{j-1})-C+\varsigma\widetilde O-\frac{\delta^*}2|\widetilde D|+Y-\Bigl(1+\frac{\delta^*}2\Bigr)\mu_0q' .
 \end{equation}
-The edges that are not late have $3N-2n$ half-edges, which come first at each vertex in the order of Step~1. Since $\E\mathrm{col}(v)=0$, Step~1 gives
-\begin{equation}\label{unconditional-key-agreement-concrete:eq:decomposition-mean}
-\E(C-Y)\le cN-2cn/3 .
+For the expectation of $C-Y$, there are $3N/2-n$ non-late edges, each cut with probability at most $\nu=2c/3$ by Theorem~\ref{thm:local-cut}(b), and $\sum_vo'_v=0$, so
+\begin{equation}\label{eq:decomposition-mean-local}
+\E(C-Y)=\E\Bigl(\sum_{e\text{ not late}}\ind{e\text{ bichromatic}}\Bigr)+\varsigma\mu\sum_vz_v\le cN-\frac{2c}3n+\mu_0\bigl(u_{j+1}+\varphi(\tau_j-\tau_{j-1})\bigr).
 \end{equation}
 
-\step{4}{the deviation of $Y$} By Theorem~\ref{unconditional-key-agreement-concrete:thm:monotone}(a), the distribution of $Y$ does not depend on $\varsigma$, so let $\varsigma=1$. We have $C'_v\le l_v$, where $l_v$ is given by the following table.
-\begin{center}\small
-\begin{tabular}{@{}lccccccc@{}}
-\toprule
- & \multicolumn{4}{c}{$v$ is not late} & \multicolumn{3}{c}{$v$ is late}\\
-\cmidrule(lr){2-5}\cmidrule(l){6-8}
-$o'_v$ & $0$ & $1$ & $2$ & $3$ & $-1$ & $1$ & $3$\\
-$l_v$ & $0$ & $1$ & $2$ & $2$ & $1$ & $2$ & $2$\\
-$w_v=l_v^2+(l_v+|o'_v|)^2$ & $0$ & $5$ & $20$ & $29$ & $5$ & $13$ & $29$\\
-late edges from $v$ to itself or to earlier vertices & $0$ & $0$ & $0$ & $0$ & $2$ & $1$ & $0$\\
-\bottomrule
-\end{tabular}
-\end{center}
-In each column $w_v-10o'_v$ is at most $15/2$ times the last entry. As $\sum_vo'_v=0$, it follows that $\sum_vw_v\le15n/2$. The function $F_v=(l_v-C'_v)\ind{\mathrm{col}(v)=1}$ and the sum $C'_v+F_v$ are non-decreasing in the four signs at $v$ and have values in $[0,l_v]$. So the term of $v$ in $Y$ is a difference of non-decreasing functions with values in intervals of lengths $l_v$ and $l_v+|o'_v-2z_v|$, in some order. We claim that
+\step{4}{the deviation of $Y$} For each $v\in V$, let $d'_v\in\{0,1,2,3\}$ be the number of late half-edges at $v$, so $|o'_v|\le d'_v$ and $\sum_vd'_v=2n$. The variable $Y_v$ is a function of $\{\mathrm{col}(u):\dist_G(u,v)\le1\}$. Since $C'_v\in[0,d'_v/2]$ and $\varsigma(o'_v/2-z_v)\mathrm{col}(v)\in[-|o'_v/2-z_v|,\,|o'_v/2-z_v|]$, the term $Y_v$ takes values in an interval of length at most
 \[
-l_v^2+(l_v+|o'_v-2z_v|)^2\le w_v+52a'_v+9b'_v .
+L_v=\frac{d'_v}2+|o'_v-2z_v|\le\frac32d'_v+2z_v .
 \]
-If $l_v\le o'_v$, then the left-hand side is at most $w_v+4z_v^2$, and the claim follows from $a'_v\le6$ and $b'_v\le5$. Otherwise it is at most $w_v+8z_v+4z_v^2$, and $v$ is late with $o_v\le1$ and $a'_v\le4$. The gates on a path that leaves $v$ are late, so $b'_v\le2$, which again gives the claim. By Theorem~\ref{unconditional-key-agreement-concrete:thm:monotone}(c), for $z>0$,
+Using $(A+B)^2\le2A^2+2B^2$, $d'_v\le3$, $a'_v\le6$, $b'_v\le5$, and $0\le z_v\le a'_v+\frac23b'_v$, we obtain
 \[
-\E\exp\bigl(z(\E Y-Y)\bigr)\le\exp(z^2\Lambda B/2),\qquad\text{where}\quad B=\tfrac{15}8n+13u_{j+1}+\tfrac94(\tau_j-\tau_{j-1}).
+L_v^2\le\frac92(d'_v)^2+8z_v^2\le\frac{27}2d'_v+8\Bigl(2(a'_v)^2+\frac89(b'_v)^2\Bigr)\le\frac{27}2d'_v+96a'_v+40b'_v .
 \]
-Take $z=2\alpha_j/\Lambda$. Since $y_+\le\exp(zy-1)/z$ for all $y$, the variable
+Summing over $v\in V$ gives $\frac14\sum_vL_v^2\le B$, where
 \[
-Z=\Bigl(\E Y-Y-\alpha_jB-\frac{\Lambda\beta_j}{2\alpha_j}\Bigr)_+\qquad\text{has expectation at most}\quad\frac\Lambda{2\alpha_j}\exp(-1-\beta_j).
+B=\frac{27}4n+24u_{j+1}+10(\tau_j-\tau_{j-1}).
 \]
+Applying Theorem~\ref{thm:local-cut}(c) to $-zY$ for any $z>0$ gives $\E\exp(z(\E Y-Y))\le\exp(z^2\Lambda B/2)$. Taking $z=2\alpha_j/\Lambda$ and using $y_+\le\exp(zy-1)/z$ for all $y\in\R$, the non-negative variable
+\[
+Z=\Bigl(\E Y-Y-\alpha_jB-\frac{\Lambda\beta_j}{2\alpha_j}\Bigr)_+
+\]
+satisfies $\E Z\le\frac\Lambda{2\alpha_j}\exp(-1-\beta_j)$ (for each $j$, each choice of times, and each $\varsigma\in\signs$).
 
-\step{5}{choosing the coloring} In each case of~\eqref{unconditional-key-agreement-concrete:eq:vertex-cases} the square of the coefficient of $\mathrm{col}(v)$ in $O$ is at most $1/4+10a_v/3$, and $\sum_va_v=q'-u_K$. So Theorem~\ref{unconditional-key-agreement-concrete:thm:monotone}(c) gives $\E\exp(\pm zO)\le\exp(z^2\Lambda B_0/2)$, $\E O^2\le\Lambda B_0$ and $\E D^2\le6\Lambda q'$. We bound $(|O|-\vartheta_Q)_+$ by $O^2/(4\vartheta_Q)$, or as in Step~4 with $z=\vartheta_Q/(\Lambda B_0)$; its expectation is thus at most the first term of $\Theta_0$. Hence some outcome satisfies
+\step{5}{choosing the coloring} In each case of~\eqref{eq:vertex-cases}, the coefficient $c_v=(1-\delta^*/2)a_v-o_v/2$ of $\mathrm{col}(v)$ in $O$ satisfies $c_v^2\le\frac14+\frac{10}3a_v$ (checked directly for $o_v=-1,a_v\le2$; $o_v=1,a_v\le4$; and $o_v=3,1\le a_v\le6$, with equality at $o_v=3,a_v=6$). Each term $c_v\mathrm{col}(v)$ lies in an interval of length $2|c_v|$, and $\frac14\sum_v(2|c_v|)^2=\sum_vc_v^2\le\frac N4+\frac{10}3(q'-u_K)\le\frac{3S^++17q'+3}6=B_0$. Similarly, $a_v\mathrm{col}(v)$ has interval length $2a_v$, and $\sum_va_v^2\le6\sum_va_v\le6q'$. By Theorem~\ref{thm:local-cut}(c), $\E\exp(\pm z\widetilde O)\le\exp(z^2\Lambda B_0/2)$, $\E\widetilde O^2\le\Lambda B_0$, and $\E\widetilde D^2\le6\Lambda q'$. Bounding $(|\widetilde O|-\vartheta_Q)_+$ either by $\widetilde O^2/(4\vartheta_Q)$ or by applying $y_+\le\exp(zy-1)/z$ with $z=\vartheta_Q/(\Lambda B_0)$ to $\pm\widetilde O-\vartheta_Q$ bounds its expectation by the first term of $\Theta_0$. By Jensen's inequality, $\E|\widetilde D|\le\sqrt{6\Lambda q'}$. Summing over all $j\in\{1,\dots,K\}$, both signs $\varsigma\in\signs$, and all $Q$ choices of times, the expectation of
 \[
-C+(|O|-\vartheta_Q)_++\delta^*|D|/2+\sum Z\le\E C+\Theta_0 ,
+C+(|\widetilde O|-\vartheta_Q)_++\frac{\delta^*}2|\widetilde D|+\sum_{j,k,\varsigma}Z_{j,k,\varsigma}
 \]
-where the sum is over all $j$, both signs $\varsigma$ and the $Q$ choices of the times. Let $k\le Q$ be the largest index with $\vartheta_{k-1}\le|O|$. Choose between $\mathrm{col}$ and $-\mathrm{col}$ so that $\varsigma O\ge0$ for $j=K$, and hence whenever $K-j$ is even. Then \eqref{unconditional-key-agreement-concrete:eq:decomposition} and~\eqref{unconditional-key-agreement-concrete:eq:decomposition-mean} give, for every $j$,
+is at most $\E C+\Theta_0$. Fix an outcome of $\mathrm{col}$ attaining at most this expectation, and let $k\in\{1,\dots,Q\}$ be the largest index with $\vartheta_{k-1}\le|\widetilde O|$. Choose between $\mathrm{col}$ and $-\mathrm{col}$ so that $\varsigma\widetilde O\ge0$ for $j=K$ (and hence whenever $K-j$ is even), and $\varsigma\widetilde O\le0$ whenever $K-j$ is odd. Combining~\eqref{eq:decomposition-local} and~\eqref{eq:decomposition-mean-local} with $Z_{j,k,\varsigma}$ yields, for every $j\in\{1,\dots,K\}$,
 \[
-2h_j\ge(1-\delta_j)(q'+u_{j+1})-13\alpha_ju_{j+1}-cN+\gamma_jn/2-\varphi_j(\tau_j-\tau_{j-1})-\Theta_{j,k}+\log S ,
+2h_j\ge(1-\delta_j)(q'+u_{j+1})-(24\alpha_j+\mu_0)u_{j+1}-cN+\frac{\gamma_j}2n-\varphi_j(\tau_j-\tau_{j-1})-\Theta_{j,k}+\log S-\Bigl(1+\frac{\delta^*}2\Bigr)\mu_0q'.
 \]
-and it remains to apply~\eqref{unconditional-key-agreement-concrete:eq:late-monotone}, since $0<\gamma_j<1$ and $4c<\log S$.
+Finally, $cN=2c(S^+-q'+u_K)+2c$ and $\frac{\gamma_j}2n\ge\gamma_j(S^+-\tau_j-u_j+u_K)-\frac{\gamma_j}2\log S$ by~\eqref{eq:late-local}. Because $2c<0.25$, $\gamma_j\le\frac{4c}3<0.17$, and $S>q'\ge2$, we have $2c+\frac{\gamma_j}2\log S\le\log S$, completing the proof.
 \end{proof}
 
 \subsection{Choosing the times}
 
-Define the numbers
-\begin{equation}\label{unconditional-key-agreement-concrete:eq:xi-monotone}
-\Xi_{j,k}=q-2c(S^+-q)+\gamma_j(S^+-S)-\Theta_{j,k}-\log S-2 .
+Define
+\begin{equation}\label{eq:xi-local}
+\Xi_{j,k}=q-2c(S^+-q)+\gamma_j(S^+-S)-\Theta_{j,k}-\log S-2-\Bigl(1+\frac{\delta^*}2\Bigr)\mu_0q' .
 \end{equation}
-Roughly speaking, they are positive for $S$ somewhat less than $(1+1/(2c))q$, and then Proposition~\ref{unconditional-key-agreement-concrete:prop:colour-monotone} allows about $\Xi_{K,k}/\varphi$ gates in the last interval. Each earlier interval can be longer than the next by a factor of about $1+2c$, and at this rate of growth $O(\log(q/\Xi_{K,k}))$ stages suffice. The theorem that follows takes $\varepsilon$ and $\varepsilon^{\mathrm{id}}$ from~\eqref{unconditional-key-agreement-concrete:eq:advantage} and~\eqref{unconditional-key-agreement-concrete:eq:eps-id}. In its statement, $E_j$ is a bound on the entropy that stage $j$ needs, and $y_j$ is roughly the number of gates after time $\tau_j$.
 
-\begin{theorem}[security criterion]\label{unconditional-key-agreement-concrete:thm:criterion-monotone}
-Let the parameters, $S$, $S^+$, $c$, $\Lambda$ and the $\vartheta_k$, $\alpha_j$ and $\beta_j$ be as above, so that $\delta_j\le1/20$, $S>q'$ and $0<\alpha_j\le c/6$, and let $E_1,\dots,E_K$ satisfy
-\begin{equation}\label{unconditional-key-agreement-concrete:eq:entropy-monotone}
+\begin{theorem}[security criterion]\label{thm:criterion-local}
+Let the parameters, $S$, $S^+$, $c$, $\mu_0$, $\Lambda$, and $\vartheta_k,\alpha_j,\beta_j$ be as above, with $\delta_j\le1/20$, $S>q'$, $0<\alpha_j\le 2c/27$, $\delta_j+24\alpha_j+\mu_0+2c-\gamma_j\le1/2$, and $0<\gamma_j\le0.26\varphi_j\le0.2$. Let $E_1,\dots,E_K$ satisfy
+\begin{equation}\label{eq:entropy-local}
 H_j+\ell_0+52+\Delta_j+s_{j+1}+\frac{\delta_jq}2\le E_j\le\frac q2,\qquad\frac{E_K-\delta_Kq/2}{1-4\delta_K}\le S^+-S\le\frac q{10}.
 \end{equation}
 Suppose that for $1\le k\le Q$ there are reals $0=y_{K+1}=y_K\le y_{K-1}\le\dots\le y_0$, depending on $k$, such that $y_0\ge S+0.26q'$ and
-\begin{equation}\label{unconditional-key-agreement-concrete:eq:criterion-monotone}
+\begin{equation}\label{eq:criterion-local}
 \varphi_j(y_{j-1}-y_j)\le\Xi_{j,k}+\gamma_jy_j-2E_j,\qquad2E_j\le\Xi_{j,k}+\gamma_j\min(y_{j+1},S)\qquad(1\le j\le K).
 \end{equation}
-\begin{enumerate}[label=\textup{(\alph*)}]
-\item For uniform $(\omega,\msgs)$, a circuit with fewer than $S$ gates that reads $(\omega,\msgs)$ distinguishes $\sigma_K$ from an independent uniform string with advantage at most $\varepsilon$, and computes any given bit of $\sigma_K$ with probability at most $1/2+\varepsilon$.
-\item In the protocol, every circuit with fewer than $S$ gates satisfies (Unpredictability) and (Indistinguishability) with advantage $\varepsilon+2\varepsilon^{\mathrm{id}}$.
-\end{enumerate}
+Then in the protocol, every Boolean circuit with fewer than $S$ gates satisfies (Unpredictability) and (Indistinguishability) with advantage $\varepsilon+2\varepsilon^{\mathrm{id}}$, where $\varepsilon$ is given by~\eqref{unconditional-key-agreement-concrete:eq:advantage} and $\varepsilon^{\mathrm{id}}$ by~\eqref{unconditional-key-agreement-concrete:eq:eps-id}.
 \end{theorem}
 
 \begin{proof}
-We show that every function that is computable on a circuit graph of size $S$ satisfies the conclusion of Theorem~\ref{unconditional-key-agreement-concrete:thm:chain}. By Lemmas~\ref{unconditional-key-agreement-concrete:lem:reduce} and~\ref{unconditional-key-agreement-concrete:lem:few-subfunctions} we may assume that Proposition~\ref{unconditional-key-agreement-concrete:prop:colour-monotone} applies. For each $k$ define $n_j=S-\tau_j$ by downward induction: $n_{K+1}=n_K=0$ and
+We first show that for uniform $(\omega,\msgs)$, every function $A(\omega,\msgs,\mathbf k)$ computable on a circuit graph of size $S$ satisfies the conclusion of Theorem~\ref{unconditional-key-agreement-concrete:thm:chain}. By Lemmas~\ref{unconditional-key-agreement-concrete:lem:reduce} and~\ref{unconditional-key-agreement-concrete:lem:few-subfunctions} we may assume that Proposition~\ref{prop:colour-local} applies. For each $k$ define $n_j=S-\tau_j$ by downward induction: $n_{K+1}=n_K=0$ and
 \[
 n_{j-1}=\min\bigl(S,\ \max(n_j,\lceil y_{j-1}-0.26u_j\rceil)\bigr)\qquad(j=K,\dots,1).
 \]
-This is possible because $u_j$ is determined by $n_j$, and the condition on $y_0$ gives $n_0=S$. Take the coloring and the index $k$ of Proposition~\ref{unconditional-key-agreement-concrete:prop:colour-monotone}. Since $q'\ge q$, $u_K\le u_{j+1}$ and $\delta_j+13\alpha_j+2c-\gamma_j\le1/2$,
-\begin{equation}\label{unconditional-key-agreement-concrete:eq:surplus-times}
+This is well-defined because $u_j$ depends only on $n_j$, and $y_0\ge S+0.26q'\ge S+0.26u_1$ gives $n_0=S$. Take the coloring and index $k$ from Proposition~\ref{prop:colour-local}. Using $q'\ge q$, $u_K\le u_{j+1}$, and $\delta_j+24\alpha_j+\mu_0+2c-\gamma_j\le1/2$, we obtain
+\begin{equation}\label{eq:surplus-times-local}
 2h_j+\delta_jq\ge\Xi_{j,k}+\log S+2+\gamma_j(n_j-u_j)+u_{j+1}/2-\varphi_j(n_{j-1}-n_j).
 \end{equation}
-We have $0<\gamma_j\le0.26\varphi_j\le0.2$, and we distinguish two cases.
+Because $0<\gamma_j\le0.26\varphi_j\le0.2$, two cases arise:
 \begin{itemize}
-\item Suppose that $n_{j-1}>n_j$. Then $n_j<S$, so $n_j\ge y_j-0.26u_{j+1}$, and $n_{j-1}<y_{j-1}-0.26u_j+1$. The right-hand side of~\eqref{unconditional-key-agreement-concrete:eq:surplus-times} is therefore at least $\Xi_{j,k}+\gamma_jy_j-\varphi_j(y_{j-1}-y_j)\ge2E_j$.
-\item Suppose that $n_{j-1}=n_j$. There are $2(n_j-n_{j+1})$ edges into the gates of $P_{j+1}\setminus P_j$, and each of these gates that is not a sink of $P_{j+1}$ is the tail of one of them. So $u_j-u_{j+1}\le n_j-n_{j+1}+\log S+1$, and the right-hand side of~\eqref{unconditional-key-agreement-concrete:eq:surplus-times} is at least
-\[
-\Xi_{j,k}+\gamma_jn_{j+1}+0.3u_{j+1}\ge\Xi_{j,k}+\gamma_j\min(y_{j+1},S)\ge2E_j .
-\]
+\item If $n_{j-1}>n_j$, then $n_j<S$ implies $n_j\ge y_j-0.26u_{j+1}$ and $n_{j-1}<y_{j-1}-0.26u_j+1$. The right-hand side of~\eqref{eq:surplus-times-local} is therefore at least $\Xi_{j,k}+\gamma_jy_j-\varphi_j(y_{j-1}-y_j)\ge2E_j$ (using $0.26(\gamma_j+\varphi_j)\le0.26\cdot0.2+0.2<1/2$, $\gamma_j\le0.26\varphi_j$, and $\varphi_j\le10/13<1$, so $\log S+2-\varphi_j>0$).
+\item If $n_{j-1}=n_j$, there are $2(n_j-n_{j+1})$ edges entering the gates of $P_{j+1}\setminus P_j$, and each gate of $P_{j+1}\setminus P_j$ that is not a sink of $P_{j+1}$ is the tail of at least one of them. Hence $u_j-u_{j+1}\le n_j-n_{j+1}+\log S+1$, so the right-hand side of~\eqref{eq:surplus-times-local} is at least $\Xi_{j,k}+\gamma_jn_{j+1}+0.3u_{j+1}\ge\Xi_{j,k}+\gamma_j\min(y_{j+1},S)\ge2E_j$.
 \end{itemize}
-Thus~\eqref{unconditional-key-agreement-concrete:eq:surplus} holds, and the first claim of (a) follows from Lemma~\ref{unconditional-key-agreement-concrete:lem:normal}. For the second, let $A(\omega,\msgs)$ be a guess for the $i$-th bit of $\sigma_K$. The function $\ind{A(\omega,\msgs)=\mathbf{k}_i}$ is computable on every circuit graph on which $A$ is, and it equals $1$ with probability $1/2$ for uniform $\mathbf{k}$. Part~(b) follows from (a) and Lemma~\ref{unconditional-key-agreement-concrete:lem:uniform}.
+Thus~\eqref{unconditional-key-agreement-concrete:eq:surplus} holds for all $1\le j\le K$, and Theorem~\ref{unconditional-key-agreement-concrete:thm:chain} and Lemma~\ref{unconditional-key-agreement-concrete:lem:normal} give Indistinguishability with advantage $\varepsilon$ under uniform $(\omega,\msgs)$. For Unpredictability, if a circuit $A(\omega,\msgs)$ guesses the $i$-th bit of $\sigma_K$, then $\ind{A(\omega,\msgs)=\mathbf k_i}$ is computable on the same circuit graph and equals $1$ with probability $1/2$ for uniform $\mathbf k$. Transferring from uniform $(\omega,\msgs)$ to the real protocol transcript adds at most $2\varepsilon^{\mathrm{id}}$ by Lemma~\ref{unconditional-key-agreement-concrete:lem:uniform}.
 \end{proof}
 
 
+\section{Explicit parameters and proof of the Main Theorem}\label{sec:params}
 
-%% ---- parameters.tex ----
-\section{Parameters}\label{unconditional-key-agreement-concrete:sec:params}
-The last thing to do is choose parameters that meet the criterion of Theorem~\ref{unconditional-key-agreement-concrete:thm:criterion-monotone}. A \emph{parameter set} fixes all parameters except the number $\Gamma$ of groups. Within a parameter set, $q$ is proportional to the number of groups. Let $\size(\Gamma)$ be the size~\eqref{unconditional-key-agreement-concrete:eq:size} of the protocol and
-\[
-\operatorname{len}(\Gamma)=q+\ell_0+\sum_{j=1}^KN_j(\ell^{\mathrm{mask}}_j-c_0)
-\]
-the length of $(\omega,\msgs)$. The main terms of the size are
-\begin{equation}\label{unconditional-key-agreement-concrete:eq:size-main}
-q+\frac{2q}{b}\Bigl(3n_\wedge+n_{\mathrm f}+2\sum_{y\in\mathcal Y}|y|\,2^{-|y|}+2\sum_{j=1}^K2^{-e_j}\Bigr).
-\end{equation}
-Here $|y|$ is the length of the word $y$. These terms count the coins of the public string and, for each party and block, the gates that compute a code bit, route it through the switches and select it in the stages of its class. The sum of the other terms is non-negative, and as $n_{\mathrm f}\ge2$ for our base codes, we get $\size(\Gamma)\ge4q$. Even though a larger $r$ reduces~\eqref{unconditional-key-agreement-concrete:eq:size-main}, it is useful only for larger $q$, since raising $r$ increases the entropy~\eqref{unconditional-key-agreement-concrete:eq:H} that a stage needs.
+We now instantiate Construction~\ref{unconditional-key-agreement-concrete:con:protocol} to obtain the explicit protocol $\Pi_{430000}$ and prove Theorem~\ref{thm:main} (Claims 0 and 1). Put $l=430{,}000$ and $\rho=6473/5000=1.2946$.
 
-We divide the sizes $n\ge2^{43}$ into \emph{ranges} $[n_-,n_+)$, and assign to each range a gap $\rho$ and a bound $S_0$ on the number of the adversary's gates per bit of the public string. Below $2^{256}$, the ranges are as listed in Table~\ref{unconditional-key-agreement-concrete:tab:params}. The others are $[2^l,2^{l+1})$ for the integers $l\ge256$ and all have $\rho=1.254$ and $S_0=5.064$.
-
-\begin{proposition}\label{unconditional-key-agreement-concrete:prop:ranges}
-For each range there are a parameter set, computable in time polynomial in $n_-$, and an integer $\Gamma_-\ge1$ with the following properties.
-\begin{enumerate}[label=\textup{(\alph*)}]
-\item $\size(\Gamma_-)\le n_-$ and $\operatorname{len}(\Gamma_-)\le n_-/4$.
-\item If $\Gamma\ge\Gamma_-$, then $\rho\cdot\size(\Gamma+1)\le S_0q$ and $\operatorname{len}(\Gamma+1)\le1.0001\,q$, where $q$ is the length of a public string with $\Gamma$ groups.
-\item If moreover $q\le n_+/4$, then the parameters are valid, and the hypotheses of Theorem~\ref{unconditional-key-agreement-concrete:thm:criterion-monotone} can be satisfied with $S=\lceil S_0q\rceil$ and $\varepsilon+2\varepsilon^{\mathrm{id}}\le2^{-40}$.
-\end{enumerate}
-\end{proposition}
-
-Sections~\ref{unconditional-key-agreement-concrete:sec:finite-ranges} and~\ref{unconditional-key-agreement-concrete:sec:large-ranges} contain the proof of the proposition, written in the notation of Sections~\ref{unconditional-key-agreement-concrete:app:size} and~\ref{unconditional-key-agreement-concrete:sec:extraction}.
-
-\begin{proof}[Proof of Theorem~\ref{unconditional-key-agreement-concrete:thm:ka}]
-Let $\Pi_n$ be the protocol of Lemma~\ref{unconditional-key-agreement-concrete:lem:size} with the parameter set of the range that contains $n$ and the largest $\Gamma$ such that $\size(\Gamma)\le n$. It can be generated in time polynomial in $n$, and its keys agree by Lemma~\ref{unconditional-key-agreement-concrete:lem:correct}. We have $\Gamma\ge\Gamma_-$ and $4q\le n<n_+$, and $\rho n<\rho\cdot\size(\Gamma+1)\le S$. So by Theorem~\ref{unconditional-key-agreement-concrete:thm:criterion-monotone}, all circuits with fewer than $\rho n$ gates satisfy (Unpredictability) and (Indistinguishability), as Definition~\ref{def:gap} requires. Finally, $\rho$ does not decrease from one range to the next.
-\end{proof}
-
-\begin{definition}[the hard function]\label{unconditional-key-agreement-concrete:def:f}
-For $N\ge2^{44}$ take the parameter set that Section~\ref{unconditional-key-agreement-concrete:sec:finite-ranges} or~\ref{unconditional-key-agreement-concrete:sec:large-ranges} gives for the range that contains $4N$, and the largest $\Gamma$ such that $\operatorname{len}(\Gamma)\le N$. On an input of length $N$, the function $f$ reads the first $\operatorname{len}(\Gamma)$ bits as $(\omega,\msgs)$ and outputs the first bit of $\sigma_K$. On inputs of length less than $2^{44}$ it is $0$.
-\end{definition}
-
-\begin{proof}[Proof of Theorem~\ref{unconditional-key-agreement-concrete:thm:lower}]
-In Definition~\ref{unconditional-key-agreement-concrete:def:f} we have $\Gamma\ge\Gamma_-$ and $q\le N<n_+/4$. By Definition~\ref{unconditional-key-agreement-concrete:def:state} and Lemma~\ref{unconditional-key-agreement-concrete:lem:state}, $f$ is computable in polynomial time. For each pair $(N_0,C)$, all ranges from $4N_0$ on have $S_0\ge1.0001\,C$. So $CN<C\operatorname{len}(\Gamma+1)\le S$ for $N\ge N_0$. Fix the inputs on which $f$ does not depend so as to maximize the agreement of a given circuit with $f$, and apply conclusion~(a) of Theorem~\ref{unconditional-key-agreement-concrete:thm:criterion-monotone}.
-\end{proof}
-
-\begin{remark}[an upper bound]\label{unconditional-key-agreement-concrete:rem:upper}
-Given $\sigma_{j-1}$, an adversary can remove the masks of stage $j$, compute the symbols of all rows of each bucket at the addressed position, select the addressed row, and then proceed like the parties. The number of gates for one stage is at most the total number of Bob's nodes in the protocol. Repeated for all stages, this procedure computes the key with at most $Kn\le64n$ gates, with fewer than $7.7n$ at $n=2^{43}$, and with fewer than $10.3n$ at $n=2^{50}$.
-\end{remark}
-
-\subsection{The ranges below \texorpdfstring{$2^{256}$}{2\^{}256}}\label{unconditional-key-agreement-concrete:sec:finite-ranges}
-
-The main parameters are shown in Table~\ref{unconditional-key-agreement-concrete:tab:params}. All these parameter sets have $c_0=0$. The files in \texttt{code/protocol/data} list the other parameters, the formulas of the base codes, the polynomials that define the fields, and the numbers $\chi$ and $\nu$ in~\eqref{unconditional-key-agreement-concrete:eq:H}. As assumed in Section~\ref{unconditional-key-agreement-concrete:app:size}, the polynomials of degrees $m_j$ and $v_j$ are trinomials. For Theorem~\ref{unconditional-key-agreement-concrete:thm:criterion-monotone}, we read $\alpha_j$, $\beta_j$, the ratios $\vartheta_k/q$ and a number $S_1\le1/20$ from the data and take $S^+=S+\lceil S_1q\rceil$.
-
-\begin{table}[htbp]
-\centering\small
-\begin{tabular}{@{}lrrrrrlrrrcrcl@{}}
-\toprule
-$n_-$ & $r$ & $n_{\mathrm f}$ & $n_\wedge$ & $\lambda$ & $g$ & $\mathcal Y$ & $K$ & $\theta$ & $\kappa$ & row & $Q$ & $S_0$ & $\rho$\\
-\midrule
-$2^{43}$ & $8$ & $20$ & $100$ & $29$ & $0$ & $3^{4}\,2^{2}$ & $20$ & $28$ & $10$ & $1$ & $8$ & $4.6479$ & $1.070$\\
-$2^{44}$ & $8$ & $20$ & $100$ & $37$ & $0$ & $4^{2}\,3^{3}\,2^{2}$ & $22$ & $28$ & $11$ & $1$ & $9$ & $4.7050$ & $1.086$\\
-$2^{45}$ & $9$ & $45$ & $222$ & $20$ & $0$ & $3^{2}\,2^{3}$ & $20$ & $28$ & $10$ & $1$ & $9$ & $4.7030$ & $1.100$\\
-$2^{46}$ & $9$ & $45$ & $222$ & $26$ & $0$ & $4^{2}\,3^{3}\,2^{2}$ & $24$ & $28$ & $11$ & $1$ & $11$ & $4.7484$ & $1.112$\\
-$2^{47}$ & $9$ & $45$ & $222$ & $33$ & $0$ & $4^{2}\,3^{3}\,2^{2}$ & $25$ & $28$ & $11$ & $2$ & $8$ & $4.8073$ & $1.127$\\
-$2^{48}$ & $10$ & $72$ & $417$ & $18$ & $0$ & $4^{2}\,3^{3}\,2^{2}$ & $27$ & $26$ & $11$ & $2$ & $9$ & $4.8107$ & $1.141$\\
-$2^{49}$ & $10$ & $72$ & $417$ & $28$ & $0$ & $4^{2}\,3^{3}\,2^{2}$ & $27$ & $28$ & $11$ & $2$ & $10$ & $4.8423$ & $1.150$\\
-$2^{50}$ & $10$ & $72$ & $417$ & $40$ & $0$ & $4^{2}\,3^{3}\,2^{2}$ & $27$ & $30$ & $12$ & $2$ & $10$ & $4.8633$ & $1.156$\\
-$2^{51}$ & $11$ & $108$ & $722$ & $23$ & $0$ & $4^{2}\,3^{3}\,2^{2}$ & $28$ & $28$ & $10$ & $2$ & $13$ & $4.8547$ & $1.163$\\
-$2^{52}$ & $11$ & $108$ & $722$ & $32$ & $0$ & $5^{2}\,4^{3}\,3^{2}\,2^{2}$ & $32$ & $28$ & $12$ & $2$ & $14$ & $4.8774$ & $1.169$\\
-$2^{54}$ & $12$ & $156$ & $1187$ & $24$ & $0$ & $5^{2}\,4^{3}\,3^{2}\,2^{2}$ & $33$ & $28$ & $12$ & $2$ & $14$ & $4.8844$ & $1.178$\\
-$2^{58}$ & $13$ & $204$ & $1751$ & $30$ & $0$ & $5^{4}\,4^{2}\,3^{4}\,2^{1}$ & $44$ & $28$ & $12$ & $3$ & $1$ & $4.9457$ & $1.1984$\\
-$2^{60}$ & $14$ & $296$ & $2810$ & $18$ & $1$ & $5^{4}\,4^{2}\,3^{4}\,2^{1}$ & $44$ & $26$ & $12$ & $3$ & $1$ & $4.9656$ & $1.2077$\\
-$2^{64}$ & $16$ & $175$ & $2140$ & $21$ & $1$ & $5^{4}\,4^{2}\,3^{2}\,2^{2}$ & $40$ & $26$ & $12$ & $3$ & $1$ & $4.9778$ & $1.2172$\\
-$2^{67}$ & $17$ & $209$ & $2762$ & $25$ & $1$ & $6^{2}\,5^{3}\,4^{4}\,3^{3}\,2^{1}$ & $52$ & $28$ & $13$ & $4$ & $1$ & $5.0005$ & $1.2249$\\
-$2^{72}$ & $19$ & $233$ & $3327$ & $36$ & $1$ & $6^{2}\,5^{3}\,4^{2}\,3^{4}\,2^{1}$ & $48$ & $32$ & $14$ & $4$ & $1$ & $5.0180$ & $1.2315$\\
-$2^{80}$ & $23$ & $429$ & $7818$ & $20$ & $1$ & $6^{2}\,5^{3}\,4^{2}\,3^{4}\,2^{1}$ & $48$ & $28$ & $14$ & $5$ & $1$ & $5.0407$ & $1.2424$\\
-$2^{87}$ & $26$ & $631$ & $13371$ & $24$ & $1$ & $6^{2}\,5^{3}\,4^{2}\,3^{4}\,2^{1}$ & $48$ & $26$ & $15$ & $5$ & $1$ & $5.0607$ & $1.2500$\\
-$2^{100}$ & $32$ & $1162$ & $31556$ & $36$ & $1$ & $6^{2}\,5^{3}\,4^{2}\,3^{4}\,2^{1}$ & $48$ & $22$ & $0$ & $5$ & $1$ & $5.0629$ & $1.2540$\\
-$2^{160}$ & $32$ & $1162$ & $31556$ & $128$ & $0$ & $4^{12}\,3^{2}$ & $56$ & $4$ & $0$ & $5$ & $1$ & $5.0629$ & $1.2540$\\
-\bottomrule
-\end{tabular}
-\caption{The ranges below $2^{256}$; each ends where the next begins. In the column $\mathcal Y$, the entry $e^k$ stands for $k$ words of length $e$. The column ``row'' gives the row of Table~\ref{unconditional-key-agreement-concrete:tab:rules} from which $c$ and $\Lambda$ are taken; the columns $r$ to $\kappa$ are as in Section~\ref{unconditional-key-agreement-concrete:sec:protocol}, and $Q$ as in Section~\ref{unconditional-key-agreement-concrete:sec:circuit-monotone}.}\label{unconditional-key-agreement-concrete:tab:params}
-\end{table}
-
-The programs in \texttt{code/protocol} verify that the polynomials are irreducible and that the base codes with $r\ge9$ satisfy the hypothesis of Lemma~\ref{unconditional-key-agreement-concrete:lem:injective}, so that $\Upsilon=0$. They proceed by Gaussian elimination for $r\le17$; for larger $r$, all leaves are labeled with coordinates and the $\Omega_w$ are different monomials. We appeal to Lemma~\ref{unconditional-key-agreement-concrete:lem:collisions} for $r=8$. The following steps reduce the other claims of Proposition~\ref{unconditional-key-agreement-concrete:prop:ranges} to inequalities at two values of $\Gamma$ for each range. The inequalities are verified in rational arithmetic, with square roots, logarithms and exponentials replaced by rational bounds.
-
-\step{1}{the size} Replace each ceiling $\lceil x\rceil$ in~\eqref{unconditional-key-agreement-concrete:eq:size} that depends on $\Gamma$, including those in $N'_j$, $N''_j$ and $d_j$, by $x+1$. This produces positive rationals $A_0$ and $A_1$ with $\size(\Gamma)\le A_1\Gamma+A_0$ for all $\Gamma$. Take $\Gamma_-=\lfloor(n_--A_0)/A_1\rfloor$. The ratios of $A_1(\Gamma+1)+A_0$ and of $\operatorname{len}(\Gamma+1)$ to $q$ decrease with $\Gamma$, so it suffices to use this bound for the size and check (a) and (b) at $\Gamma_-$.
-
-\step{2}{validity and advantage} Validity and the bound $2^{-40}$ are checked at the largest $\Gamma$ with $q\le n_+/4$. They follow for smaller values, because the conditions of Definition~\ref{unconditional-key-agreement-concrete:def:valid} remain true when $\Gamma$ is decreased, and $\varepsilon_j$, $\varepsilon^{\mathrm{ov}}_j$ and $\varepsilon^{\mathrm{id}}$ are non-decreasing in $\Gamma$.
-
-\step{3}{the criterion} The numbers $\delta_j$ do not depend on $\Gamma$, and the ratios of $H_j$, $\ell_0$, $\Delta_j$ and $s_j$ to $q$ are non-increasing in $\Gamma$. Thus the values at $\Gamma_-$ determine numbers $\bar E_j$ such that $E_j=\bar E_jq$ can be used everywhere in the range. Similarly, using the bounds $S+S_1q\le S^+\le(S_0+S_1)q+2$ and $\log S\le\log n_++1$ in~\eqref{unconditional-key-agreement-concrete:eq:theta-monotone} and~\eqref{unconditional-key-agreement-concrete:eq:xi-monotone}, we find numbers $\bar\Xi_{j,k}$ such that $\Xi_{j,k}\ge\bar\Xi_{j,k}q$ everywhere in the range. For each $k$, start from $\bar y_{K+1}=\bar y_K=0$ and obtain $\bar y_{j-1}$ by rounding down $\bar y_j+(\bar\Xi_{j,k}+\gamma_j\bar y_j-2\bar E_j)/\varphi_j$. The programs check that
+\subsection{Specification of $\Pi_{430000}$}
+Take the single-formula base code of Corollary~\ref{cor:single-formula} with $r=205{,}000$, fixing the canonical left-caterpillar rooted binary tree whose root's left child is the left-nested caterpillar on the $r-3=204{,}997$ coordinate leaves $z_0,z_1,\dots,z_{r-4}$ (evaluating $(((\cdots(z_0\text{-leaf})\cdots)\text{ AND }z_{r-5}\text{-leaf})\text{ AND }z_{r-4}\text{-leaf})$ with bit additions at each non-root vertex as in Definition~\ref{unconditional-key-agreement-concrete:def:block}) and whose right child is the single coordinate leaf $z_{r-3}$ (in the format of \texttt{code/protocol}, \texttt{sums = []} and \texttt{formulas = [[[0, 1, ..., 204996], [204997]]]}). Thus $n_{\mathrm f}=1$, $n_{\mathrm s}=0$, $n_\wedge=204{,}997$, $b=409{,}995$, and $\Upsilon=0$. Set
 \begin{gather*}
-\alpha_j\le c/6,\qquad\delta_j\le1/20,\qquad\bar E_j\le1/2,\qquad\bar E_K-\delta_K/2\le(1-4\delta_K)S_1,\\
-\bar y_{j-1}\ge\bar y_j,\qquad2\bar E_j\le\bar\Xi_{j,k}+\gamma_j\min(\bar y_{j+1},S_0),
+\lambda=205{,}000,\qquad g=0,\qquad c_0=0,\qquad a=205{,}000,\qquad L=\lambda b=84{,}048{,}975{,}000,\\
+\mathcal Y=\bits^4\quad(16\text{ classes in lexicographical order }0000,0001,\dots,1111;\ e_{\max}=4),\\
+\text{labels }(00,01,10,11)\text{ per class}\quad(K=64),\\
+\theta=2,\qquad W=l=430{,}000,\qquad\kappa=0,\qquad d_0=1,\qquad k_1=64 .
 \end{gather*}
-and that $S_0q>q'$ and $\bar y_0q\ge S_0q+1+0.26q'$ at $\Gamma_-$. Then the hypotheses of Theorem~\ref{unconditional-key-agreement-concrete:thm:criterion-monotone} hold with $y_j=\bar y_jq$ in the whole range.
-
-\begin{remark}[the sizes $2^{43}$ and $2^{50}$]\label{unconditional-key-agreement-concrete:rem:example}
-The protocol $\Pi_n$ for $n=2^{43}$ has $\Gamma=169\,629$ groups, $20$ stages, seeds of at most $2187$ bits, at most $107$ messages and a transcript of approximately $0.230n$ bits. Alice has about $2.672q$ nodes, including the $q$ coins of the public string, and Bob has about $1.672q$. Of the total, $4.301q$ is due to the main terms~\eqref{unconditional-key-agreement-concrete:eq:size-main}. The adversary needs $4.647q$ gates, around $2.8$ times the number of gates of either party. In the criterion, $S_1\approx0.004$, $\vartheta_Q\approx0.021q$, $\Theta_0\approx0.001q$ and $\Xi_{K,1}\approx0.049q$. The numbers $\bar E_j$ are between $0.022$ and $0.05$ if $e_j=3$, and between $0.006$ and $0.019$ if $e_j=2$. Though a stage with larger $e_j$ requires more entropy, it comes earlier, where the term $\gamma_jy_j$ in~\eqref{unconditional-key-agreement-concrete:eq:criterion-monotone} is larger.
-
-For $n=2^{50}$, there are $489\,067$ groups, $27$ stages and at most $149$ messages. The number of nodes is approximately $2.604q$ for Alice and $1.603q$ for Bob. The adversary requires $4.863q$ gates, about $3.0$ times as many as either party.
-\end{remark}
-
-\subsection{The ranges from \texorpdfstring{$2^{256}$}{2\^{}256} on}\label{unconditional-key-agreement-concrete:sec:large-ranges}
-
-For the range $[2^l,2^{l+1})$ take the last base code of Table~\ref{unconditional-key-agreement-concrete:tab:params}, which has $n_{\mathrm s}=0$, and
-\begin{gather*}
-r=32,\quad\lambda=128,\quad g=0,\quad c_0=\lfloor l/3\rfloor-32,\quad\mathcal Y=\bits^4,\\
-\theta=2,\quad W=l,\quad\kappa=0,\quad d_0=1,\quad k_1=60 .
-\end{gather*}
-Each class has the labels $00,01,10,11$. Thus $a=\lfloor l/3\rfloor$, $L=8\,078\,464$, $K=64$ and $N_j=\Gamma$. In every stage, omitting the index $j$, let $\mu=1$, $f=7$ and $\eta=l+70$, let $C$ be the least power of $3$ above $2^l$, and let $w=m=v$ be the least number of the form $2\cdot3^h$ that is at least $16l$; so $m<48l$. The field $\F_{2^m}$ is given by $X^m+X^{m/2}+1$. This cyclotomic polynomial is irreducible because $2$ is a primitive root modulo every power of $3$. By~\eqref{unconditional-key-agreement-concrete:eq:seed-length}, $\ell^{\mathrm{mask}}_j=2a+10\le l$ and $\ell_j\le6m$. Let $\Gamma_-$ be the least $\Gamma$ with $q\ge2^l/5$, and let $\Gamma\ge\Gamma_-$.
-
-\step{1}{the size} With $\operatorname{dec}(a-1)\le2^a$, the terms of~\eqref{unconditional-key-agreement-concrete:eq:size} that have a factor $2^a$ contribute, in addition to $q$, at most
+In every stage $j\in\{1,\dots,64\}$, set
 \[
-2U+4(4\lambda+4r+7)+3r+8(2\lambda+9)=24\,537\,284<3.0374L
+\mu_j=1,\qquad f_j=7,\qquad \eta_j=l+70=430{,}070,\qquad C_j=3^{271300},\qquad w_j=m_j=v_j=2\cdot3^{14}=9{,}565{,}938 .
 \]
-nodes for each row of the public string. Since $\operatorname{kar}(m)\le m^2$ and $\operatorname{mul}(m)\le4m^2$, the other terms contribute at most $2^{10}l^3$ nodes for each of the $2^{-a}q/L$ buckets and at most $2^{l/2+26}l^2$ further nodes. This is less than $2^{-60}q$, and so are $\ell_0$, the length of $\msgs$ and the length of one group. Hence $\size(\Gamma+1)\le4.0375q$, and (a) and (b) follow because $1.254\cdot4.0375<5.064$.
+All finite fields $\F_{2^m}$ (for $w_j,m_j,v_j$) are represented modulo the trinomial $X^m+X^{m/2}+1$ in the standard polynomial $\F_2$-basis $1,X,X^2,\dots,X^{m-1}$. This trinomial is irreducible over $\F_2$ because $m=2\cdot3^{14}$ and $2$ is a primitive root modulo every power of $3$ (indeed $X^m+X^{m/2}+1=\Phi_{3^{15}}(X)$ is the $3^{15}$-th cyclotomic polynomial, whose degree $\phi(3^{15})=2\cdot3^{14}$ equals the multiplicative order of $2$ modulo $3^{15}$). By~\eqref{unconditional-key-agreement-concrete:eq:seed-length}, $\ell^{\mathrm{mask}}_j=2(205{,}000+4)+2=410{,}010$, $\ell^{\mathrm{samp}}_j=410{,}010+m=9{,}975{,}948$, $\ell_0=39{,}083{,}772$, $\ell_{63}=29{,}107{,}952$, and $\ell_{64}=128$.
 
-\step{2}{validity and advantage} Now let $q\le2^{l-1}$. The parameters are valid, since $d_jm\le\lambda\Gamma+m\le q\le2C/3$. We have $T_j\le6m+43$, and we take $\chi=\lambda+r$ and $\nu=2^{50}l$. For $k\le l$ and $x=(T_j+k)/\chi\le2l$ we have $\operatorname{tail}^-(\nu,x)\le\nu/(\nu-x)^2<2^{-57}$. Moreover $\varepsilon^{\mathrm{ov}}_j=0$, and $\varepsilon^{\mathrm{id}}$, $\varepsilon'_j$ and $84\cdot2^{T_j}\varepsilon''_j$ are below $2^{-60}$. So $\varepsilon_j<2^{-56}$ by~\eqref{unconditional-key-agreement-concrete:eq:eps}, and $\varepsilon+2\varepsilon^{\mathrm{id}}<2^{-41}$.
+Let $\Gamma$ be the largest positive integer such that the exact size~\eqref{unconditional-key-agreement-concrete:eq:size} of Lemma~\ref{unconditional-key-agreement-concrete:lem:size} satisfies $\size(\Gamma)\le2^{430000}$.
 
-\step{3}{the criterion} In~\eqref{unconditional-key-agreement-concrete:eq:M} we have $k_0\le4$ and $R(k_0+k)\ge k_0$, so $M(k_0,\chi)\le(1+2^{-r})^{2^r}<4$. Further,
+\subsection{Exact verification of Claims 0 and 1}
+The script \texttt{code/protocol/check\_protocol.py} computes $\Gamma$ (which has bit length $224{,}958$, giving $q=2^{205004}\Gamma L$ of bit length $429{,}998$) and verifies every required inequality in exact integer and rational arithmetic (\texttt{int} and \texttt{fractions.Fraction}, with zero floating-point arithmetic in any assertion):
+
+\step{1}{Claim 0 (correctness and size)} By Lemma~\ref{unconditional-key-agreement-concrete:lem:correct}, $K_A=K_B$ for all coin assignments. By Lemma~\ref{unconditional-key-agreement-concrete:lem:size} and the shared exact node counter \texttt{code/protocol/parameters.py} (independently tested against explicitly built Boolean circuits in \texttt{code/protocol/test\_circuit.py}, including a single-formula, $\theta=2$, $\kappa=0$, cyclotomic-trinomial $X^{18}+X^9+1$ instance), the exact size of $\Pi_{430000}$ satisfies $\size(\Gamma)\le2^{430000}<\size(\Gamma+1)$, with
 \[
-\Upsilon=0,\qquad\nu\chi/p_j\le2^{a+100}l,\qquad\delta_j\le19\cdot2^{-a},\qquad\Delta_j\le2^{7-a}q,\qquad s_j\le2^{-a}q .
+\frac{\size(\Gamma)}q\approx4.000119515\qquad(\text{Alice: }2.500060977q,\quad\text{Bob: }1.500058538q).
 \]
-As $2/L<3\cdot10^{-7}$, we can take $E_j=10^{-6}q$ and $S^+=S+\lceil2E_K\rceil$. Take row~5 of Table~\ref{unconditional-key-agreement-concrete:tab:rules}, which has $0.122\le c\le0.123$ and $\Lambda<2^{61}$, and put $Q=1$, $\vartheta_1=10^{-6}q$, $\alpha_j=10^{-3}$ and $\beta_j=0$. Then $\gamma_j>0.15$, $\varphi_j<0.7$ and $\Theta_{j,1}+\log S+2\le2\cdot10^{-6}q$. So
+All conditions of Definition~\ref{unconditional-key-agreement-concrete:def:valid} hold: $2^{e_{\max}}\Gamma\le2^W$, $w_j\ge\max(\ell^{\mathrm{mask}}_j,W-e_j)$, $C_j=3^{271300}>2^l\ge3^{271299}$, $d_j\gcd(2C_j/3,m_j)=d_jm\le2C_j/3$, $v_j+\ell_j\le7m_j$, and $0\le\eta_j\le m_j$.
+
+\step{2}{advantage bound} Put $\chi=\lambda+r=410{,}000$ and $\nu_{\mathrm{samp}}=2^{50}l$ in~\eqref{unconditional-key-agreement-concrete:eq:H}--\eqref{unconditional-key-agreement-concrete:eq:eps}. For $\theta=2$, $\Psi_1(x)=\nu_{\mathrm{samp}}-x$, so $\operatorname{tail}^-(\nu_{\mathrm{samp}},x)=\nu_{\mathrm{samp}}/(\nu_{\mathrm{samp}}+(\nu_{\mathrm{samp}}-x)^2)$ whenever $x<\nu_{\mathrm{samp}}$. Splitting the sum over $k\ge1$ in~\eqref{unconditional-key-agreement-concrete:eq:eps} at $k=l$ bounds it by $\operatorname{tail}^-(\nu_{\mathrm{samp}},(T_j+l)/\chi)+2^{-l}$. Moreover $\varepsilon^{\mathrm{ov}}_j=0$ (as $\mu_j=1$), $\varepsilon'_j=6C_j2^{-l-70}<18\cdot2^{-70}$, and $84\cdot2^{T_j}\varepsilon''_j<2^{-100}$. Evaluating~\eqref{unconditional-key-agreement-concrete:eq:advantage} and~\eqref{unconditional-key-agreement-concrete:eq:eps-id} gives
 \[
-\Xi_{j,1}\ge(1-0.246\cdot4.06401-2\cdot10^{-6})\,q>10^{-4}q .
+\varepsilon+2\varepsilon^{\mathrm{id}}<1.63\cdot10^{-13}<2^{-40}\approx9.09\cdot10^{-13}.
 \]
-For $0\le j\le K$ put $y_j=10^{-4}(1.19^{K-j}-1)q$. Then $\varphi_j(y_{j-1}-y_j)<0.133(y_j+10^{-4}q)$ and $y_0>6q$, and~\eqref{unconditional-key-agreement-concrete:eq:criterion-monotone} holds. This completes the proof of Proposition~\ref{unconditional-key-agreement-concrete:prop:ranges}.\qed
+
+\step{3}{security criterion (Claim 1)} Let $S=\lceil(6473/5000)\cdot2^{430000}\rceil$. Exact integer cross-multiplication verifies $S>q'$ and $S\le\frac{517856}{100000}q$ (with $S/q\approx5.178554724$). By Corollary~\ref{cor:single-formula} ($\Upsilon=0$) and Corollary~\ref{cor:M-bound} ($k_0\le4\implies\log M(k_0,\chi)<2$), exact integer checks confirm $\delta_j\le2^{-204990}$ and
+\[
+\frac{H_j+\ell_0+52+\Delta_j+s_{j+1}+\delta_jq/2}q\le\frac2L+5\cdot10^{-15}\le10^{-10}=\bar E .
+\]
+Set $E_j=\bar Eq$, $S_1=10^{-9}$, $S^+=S+\lceil S_1q\rceil$, $Q=1$, $\vartheta_1=10^{-10}q$, $\alpha_j=10^{-12}$, and $\beta_j=100$. Because $\Lambda=2^{428606}$ and $q>2^{429997}$, every term of $\Theta_0/q$, $\Lambda\beta_j/(2\alpha_jq)$, and $(2\log S+2)/q$ is strictly below $10^{-15}$ (checked by exact integer shifts without floating-point approximations). Hence $\Xi_{j,1}\ge\bar\Xi q$ with $\bar\Xi>3.98\cdot10^{-6}$, and the downward induction $y_j=\bar y_jq$ produces $\bar y_0\approx22.93>5.4386>S/q+0.26q'/q$ while satisfying both inequalities of~\eqref{eq:criterion-local} at every stage $j=1,\dots,64$. Theorem~\ref{thm:criterion-local} therefore establishes Claim 1 and completes the proof of Theorem~\ref{thm:main}.\qed
 
 
-\clearpage
-\partheading{IV}{Two tools}
-
-%% ---- subfunctions.tex ----
 \section{Three gates hold at most two bits}\label{sec:smallest-subfunctions}
-We come to the proof of Lemma~\ref{unconditional-key-agreement-concrete:lem:subfunctions}: a circuit with $D$ gates and $w$ outputs has at most $2^{2D/3+w}$ subfunctions. The trees of Section~\ref{sec:lookups} not only show that the constant $2/3$ cannot be improved but also suggest why it holds. A gate can take in a parameter by XOR or by AND. Two XORs in a row hold no more than one, and an AND with a parameter can erase everything before it. These limitations mean that a circuit can hold many bits only if it spends a third of its gates on joining wires together.
+We come to the proof of Lemma~\ref{unconditional-key-agreement-concrete:lem:subfunctions}: a circuit with $D$ gates and $w$ outputs has at most $2^{2D/3+w}$ subfunctions. Intuitively, a gate can take in a parameter by XOR or by AND. Two XORs in a row hold no more than one, and an AND with a parameter can erase everything before it. These limitations mean that a circuit can hold many bits only if it spends a third of its gates on joining wires together.
 
 We argue by induction, using a potential function. We split the parameters into cases, simplify the circuit in each case, and check that the sum of the potentials of the simpler circuits is at most the old potential. The notation is meant for this section only. A \emph{literal} of a wire $u$ is $u$ or $u+1$.
 
@@ -1730,326 +1311,222 @@ $\mathsf{AX}$ & &  &  &  &  &  &  &  &  &  &  &  & 817\\
 
 
 
-%% ---- field.tex ----
-\section{A Gaussian field on the tree}\label{unconditional-key-agreement-concrete:sec:field}
-The proof of Theorem~\ref{unconditional-key-agreement-concrete:thm:monotone}, on the random cut, spans this section and the two after it. We work initially on the infinite cubic tree $\Tree$, with Gaussian values at the vertices that change slowly between neighbors. Rules that convert these values to signs are given in Section~\ref{unconditional-key-agreement-concrete:sec:monotone-rule}. Section~\ref{unconditional-key-agreement-concrete:sec:monotone} moves the rules to an arbitrary cubic multigraph and bounds their fluctuations there.
 
-We adopt a separate notation for the rest of the paper: $\Phi$ is the standard Gaussian distribution function, bits are treated as real numbers, and $\ip xy$ is the real inner product.
+\section{Local rule on the cubic tree, transfer lemma, and concentration}\label{sec:tree-cut}
+This section proves Theorem~\ref{thm:local-cut}. We first prove the covering-map Transfer Lemma (Section~\ref{sec:transfer}) and an elementary chromatic-number sub-Gaussian concentration bound (Section~\ref{sec:chrom-conc}), and then define and certify the local rule on the infinite cubic tree $\Tree$ (Sections~\ref{sec:rule-def}--\ref{sec:rule-comp}).
 
-The field has parameters $0<b_2<1/2$, $0<b_1<1+b_2$ and $\sigma>0$. Set
-\begin{gather}
-\rho_0=1,\qquad\rho_1=\frac{b_1}{1+b_2},\qquad\rho_{d+1}=b_1\rho_d-b_2\rho_{d-1},\label{unconditional-key-agreement-concrete:eq:mk-rho}\\
-\sigma_0^2=1-\rho_1^2,\qquad\sigma_-^2=\frac{1-\rho_2}2=\frac{1+b_2}2\,\sigma_0^2,\qquad\sigma_+^2=(1-2b_2)\,\sigma_-^2,\notag
-\end{gather}
-and let $\phi_s$ be the density of a Gaussian with mean $0$ and variance $s^2$. We generate a Gaussian field $f\colon V(\Tree)\to\R$ outwards from an edge, like an autoregressive process of order two. The values at the ends of this edge have the density $\kappa_0(z,z_0)=\phi_1(z)\,\phi_{\sigma_0}(z_0-\rho_1z)$. Let $v$ have the neighbors $v_0,v_1,v_2$. If $f_v=z$ and $f_{v_0}=z_0$ have been generated, the density of the pair $(f_{v_1},f_{v_2})$ given all values generated so far is
-\[\kappa(z_1,z_2\mid z,z_0)=\frac12\,\phi_{\sigma_+}\Bigl(\frac{z_1+z_2}2-b_1z+b_2z_0\Bigr)\,\phi_{\sigma_-}\Bigl(\frac{z_1-z_2}2\Bigr).\]
-In the limiting case $b_2=1/2$ the values at the neighbors of $v$ add up to $2b_1f_v$, and $f$ is a Gaussian wave function in the sense of Cs\'oka, Gerencs\'er, Harangi and Vir\'ag~\cite{CGHV15}. The field $Y$ is obtained from $f$ by adding independent centered Gaussians of variance $\sigma^2$ at all vertices.
+\subsection{Covering maps, local rules, and the Transfer Lemma}\label{sec:transfer}
+Every edge of a finite cubic multigraph $G=(V,E)$, including a loop, consists of two \emph{half-edges} and has two orientations, called \emph{arcs}. A \emph{covering map} $\pi\colon\widetilde G\to G$ maps vertices onto vertices and half-edges to half-edges, maps the two halves of each edge to the two halves of an edge, and maps the half-edges at each vertex bijectively to those at its image. The preimages of a vertex or edge are its \emph{lifts}. Every connected cubic multigraph $G$ has a universal covering map $\pi\colon\Tree\to G$ from the infinite cubic tree $\Tree$. Its \emph{deck transformations}—the automorphisms $\gamma$ of $\Tree$ satisfying $\pi\gamma=\pi$—act transitively on the lifts of each vertex and of each edge. Moreover, $\pi$ is $1$-Lipschitz: $\dist_G(\pi(u),\pi(v))\le\dist_\Tree(u,v)$.
 
-\begin{lemma}\label{unconditional-key-agreement-concrete:lem:mk-field}
-The values of $f$ at two vertices at distance $d$ have covariance $\rho_d$. In particular, the distribution of $f$ does not depend on the edge from which it is generated.
-\end{lemma}
-
-\begin{proof}
-We use induction in the order of generation. The variables $f_{v_1}$ and $f_{v_2}$ equal $b_1f_v-b_2f_{v_0}+\sigma_+Z\pm\sigma_-Z'$ for new standard Gaussians $Z$ and $Z'$. By~\eqref{unconditional-key-agreement-concrete:eq:mk-rho} they have the stated covariances with all earlier values. Hence $b_1f_v-b_2f_{v_0}$ has variance $b_1\rho_1-b_2\rho_2=\rho_2+2b_2\sigma_-^2$, and adding $\sigma_+^2\pm\sigma_-^2$ gives $1$ and $\rho_2$.
-\end{proof}
-
-A computer can analyze a rule only after we replace integrals by sums. For Gaussian densities we lose very little accuracy, even on a coarse grid.
-
-\begin{lemma}\label{unconditional-key-agreement-concrete:lem:poisson}
-Let $p$ be the density of a Gaussian with variance $v>0$ and any mean, let $d>0$, and put $\theta=\exp(-2\pi^2v/d^2)$. Then
-\[\Bigl|\,d\sum_{n\in\Z}p(nd)-1\Bigr|\le\frac{2\theta}{1-\theta}.\]
-\end{lemma}
-
-\begin{proof}
-If $m$ is the mean, the Poisson summation formula gives $d\sum_np(nd)=\sum_{j\in\Z}\theta^{j^2}\cos(2\pi jm/d)$. The term $j=0$ equals $1$, and $\theta^{j^2}\le\theta^{|j|}$.
-\end{proof}
-
-The rules are not continuous, but because of the Gaussians added to $f$, every integrand is a mixture of Gaussian densities. Let the step $h>0$ of the sums satisfy
-\begin{equation}\label{unconditional-key-agreement-concrete:eq:mk-step}
-\frac1{\sigma^2}+\frac1{4\sigma_-^2}+\frac{1/4+b_1^2+2b_2^2}{\sigma_+^2}\le\frac{0.86}{h^2}.
-\end{equation}
-
-\begin{lemma}\label{unconditional-key-agreement-concrete:lem:mk-grid}
-Let $\mathcal A$ be an event that depends on finitely many values of $Y$, and let $I(z,z_0,z_1,z_2)$ be $\kappa_0(z,z_0)\,\kappa(z_1,z_2\mid z,z_0)$ times the probability of $\mathcal A$ when the field is generated from $(f_v,f_{v_0},f_{v_1},f_{v_2})=(z,z_0,z_1,z_2)$. Fix any two of the four arguments. Then the integral of $I$ over the other two is at least $(1-10^{-9})h^2$ times the sum of $I$ over $(h\Z)^2$.
-\end{lemma}
-
-\begin{proof}
-Take a ball of radius at least $3$ around $v$ on which $Y$ determines $\mathcal A$. The function $I$ is the integral of the joint density of $f$ and $Y$ on this ball over the other values of $f$ and over a fixed set of values of $Y$. Let $u\in\{v,v_0,v_1,v_2\}$, and factorize the joint density by generating the field from an edge of the ball that does not contain $u$. Then $f_u$ occurs in the density of $Y_u$ and in four factors $\kappa$: once as $z_1$ or $z_2$, once as $z$ and twice as $z_0$. As a function of $f_u$ alone, the joint density is therefore a multiple of a Gaussian density whose variance is the reciprocal of the left-hand side of~\eqref{unconditional-key-agreement-concrete:eq:mk-step}. By Lemma~\ref{unconditional-key-agreement-concrete:lem:poisson}, $h$ times its sum over $h\Z$ is at most $1+3\cdot10^{-10}$ times its integral. Apply this to the two arguments in turn.
-\end{proof}
-
-
-
-%% ---- concentration.tex ----
-\section{From the tree to every graph}\label{unconditional-key-agreement-concrete:sec:monotone}
-We come now to the proof of Theorem~\ref{unconditional-key-agreement-concrete:thm:monotone}, taking as given a rule on the tree for each row of Table~\ref{unconditional-key-agreement-concrete:tab:rules}. Parts (a) and~(b) of the theorem are consequences of a coupling that moves the rule to the graph. We will mostly be occupied with part~(c), the bound on the fluctuations.
-
-Any edge of a multigraph, even a loop, has two orientations, called \emph{arcs}. A \emph{walk} is a sequence of consecutive arcs, and it is \emph{non-backtracking} if it never leaves a vertex through the half-edge that just brought it there.
-A \emph{covering map} $\widetilde G\to G$ maps vertices onto vertices and half-edges to half-edges, maps the two halves of an edge to the two halves of an edge, and maps the half-edges at each vertex bijectively to those at its image. The preimages of a vertex or edge are its \emph{lifts}. Every connected cubic multigraph $G$ has a \emph{universal} covering map $\pi\colon\Tree\to G$. Its \emph{deck transformations}, the automorphisms $\gamma$ of $\Tree$ with $\pi\gamma=\pi$, act transitively on the lifts of each vertex and of each edge.
-
-The signs in the proof of Theorem~\ref{unconditional-key-agreement-concrete:thm:monotone} are non-decreasing functions of a standard Gaussian vector $z$ that has three coordinates for each vertex and one for each edge. At a given vertex, the signs depend on the coordinates within distance $r=34$, $40$, $55$, $63$ or $76$, according to the row. (This is the radius of the rule. Its depth, defined below, is the smaller number $R$ in the table.) With the standard bounds for read-$k$ families~\cite{Fin92,GLSS15}, the constant in (c) would be $\Lambda=3\cdot2^r$, larger by a factor between $2\cdot10^3$ and $5\cdot10^5$.
-
-We deduce~(c) from a property that we prove in Lemma~\ref{unconditional-key-agreement-concrete:lem:shifts} and state here informally: if a non-negative vector is subtracted from $z$, then the effect on the signs at a typical vertex can be undone by adding a much shorter vector. We fix a row of the table and may assume that $G$ is connected. The Euclidean norm of a vector is written $|\cdot|$.
-
-\subsection{Rules and fields}\label{unconditional-key-agreement-concrete:sec:monotone-labels}
-
-\begin{definition}[monotone rule]\label{unconditional-key-agreement-concrete:def:monotone-rule}
-A \emph{monotone rule of depth $R$} gives each edge $e$ of $\Tree$ a sign, as a Borel function of a real number $Z_e$ and of the values of a field $V(\Tree)\to\R$ at the vertices within distance $R$ of an endpoint of $e$. It commutes with all automorphisms of $\Tree$, is non-decreasing in every argument, and is odd outside a set of Lebesgue measure zero. Each vertex of $\Tree$ receives the majority of the signs of its three edges.
+\begin{definition}[local rule]\label{def:local-rule}
+Assign independent standard Gaussian variables to the vertices and arcs of $\Tree$. A \emph{local rule of radius $R$} is a Borel measurable map from such assignments to colorings $\mathrm{col}\colon V(\Tree)\to\signs$ that commutes with all automorphisms of $\Tree$, and for which $\mathrm{col}(v)$ depends only on the variables at the vertices within distance $R$ of $v$ and at the arcs that leave these vertices. Its \emph{cut probability} is $\Pr[\mathrm{col}(u)\ne\mathrm{col}(v)]$ for an edge $uv$, and its \emph{bias} is $|\Pr[\mathrm{col}(v)=1]-1/2|$.
 \end{definition}
 
-Ties are broken using the $Z_e$, which are standard Gaussians, independent of each other and of the field. Let $Y$ be the field of Section~\ref{unconditional-key-agreement-concrete:sec:field} with the parameters in Table~\ref{unconditional-key-agreement-concrete:tab:rules}. The proposition below is proved in Section~\ref{unconditional-key-agreement-concrete:sec:monotone-rule}.
-
-\begin{proposition}\label{unconditional-key-agreement-concrete:prop:monotone-rule}
-For each row of Table~\ref{unconditional-key-agreement-concrete:tab:rules} there is a monotone rule of depth $R$ under which, for the field $Y$, a vertex is bichromatic with probability at most $c-10^{-6}$.
-\end{proposition}
-
-We apply this rule to another field, which is very close to the original in distribution on balls of radius $R+1$ but whose value at each vertex depends on finitely many variables. For vectors $k_d=(k_{d,1},k_{d,2},k_{d,3})$ and independent standard Gaussian vectors $Z_w\in\R^3$ at the vertices of $\Tree$, the new field is the moving average
-\[
-Y'_v=\sum_w\ip{k_{\dist(v,w)}}{Z_w}.
-\]
-Let $\rho'_d$ be its covariance at distance $d$. Define the non-backtracking polynomials in $\mu$ by
-\[
-S_0=1,\qquad S_1=\mu,\qquad S_2=\mu^2-3,\qquad S_{d+1}=\mu S_d-2S_{d-1}\quad(d\ge2).
-\]
-If $A$ is the adjacency operator of $\Tree$, then $S_d(A)$ sums a function over the spheres of radius $d$. Conditions (b) to~(d) of the lemma we now state are used in Steps~2 and~3 of the proof of Lemma~\ref{unconditional-key-agreement-concrete:lem:shifts}.
-
-\begin{lemma}\label{unconditional-key-agreement-concrete:lem:coefficients}
-There are vectors $k_d\in\R^3$, all zero for $d\ge60$, and positive numbers $\alpha$, $\beta$, $p_0,\dots,p_{R+1}$ and $t_0,\dots,t_{R+1}$ with the following properties.
+\begin{lemma}[Transfer Lemma]\label{lem:transfer}
+Let $\mathrm{col}$ be a local rule of radius $R$ on $\Tree$ with cut probability $\nu$, let $G=(V,E)$ be a cubic multigraph, and let $U_w$, $w\in V$, be independent random variables uniform in $(0,1)$. There is a random coloring $\mathrm{col}'\colon V\to\signs$ with the following properties.
 \begin{enumerate}[label=\textup{(\alph*)}]
-\item At each distance $d\le2R+2$ the covariances of $Y$ and of $Y'$ differ by at most $10^{-14}$.
-\item $p_ip_j(t_0+\dots+t_l)\le\rho'_{i+j-2l}$ for $i,j\le R+1$ and $0\le l\le\min(i,j)$.
-\item $Q(s,s')+Q(s',s)\le\alpha(s+s')^2+\beta(s-s')^2$ for all $s,s'\ge0$, where
-\[
-Q(s,s')=\frac{s^2}{3p_0^2t_0}+\sum_{d=1}^{R+1}\frac{2^{d-1}}{t_d}\Bigl(\frac{s'}{p_d}-\frac s{p_{d-1}}\Bigr)_+^2 .
-\]
-\item The polynomials $H=\alpha(3+\mu)+\beta(3-\mu)$ and $T_a=\sum_d|k_{d,a}|S_d$ satisfy $H\cdot(T_1^2+T_2^2+T_3^2)\le\Lambda$ on $[-3,3]$.
+\item For every $w\in V$, $\mathrm{col}'(w)$ has the same distribution as the color of a vertex under $\mathrm{col}$.
+\item For every edge $e=uv\in E$, $\Pr[\mathrm{col}'(u)\ne\mathrm{col}'(v)]\le\nu$.
+\item For every $w\in V$, $\mathrm{col}'(w)$ is a function of $\{U_{w'}:\dist_G(w,w')\le R\}$.
 \end{enumerate}
 \end{lemma}
 
 \begin{proof}
-The program \texttt{code/monotone/check\_kernels.py} verifies this for stored values, in rational arithmetic. In (c) we may assume that $s'\le s=1$. For (c) and~(d) the program divides the range of the variable into intervals on which the difference of the two sides is a polynomial with positive coefficients in the Bernstein basis.
+Applying the construction independently to each connected component, we may assume that $G$ is connected. Let $\pi\colon\Tree\to G$ be the universal covering map, and list the vertices of $G$ as $w_1,\dots,w_N$. Take independent standard Gaussian variables $\xi$ on the vertices and arcs of $\Tree$, independent of $(U_w)_{w\in V}$, and let $\xi_i$ be the subfamily consisting of the variables at the lifts of $w_i$ and at the arcs that leave these lifts. Define $\bits$-valued functions $f_i(v)$ of $U_{w_1},\dots,U_{w_i},\xi_{i+1},\dots,\xi_N$, for $v\in V(\Tree)$ and $0\le i\le N$, by
+\[
+f_0(v)=\ind{\mathrm{col}(v)=1},\qquad p_i(v)=\E_{\xi_i}[f_{i-1}(v)],\qquad f_i(v)=\ind{U_{w_i}<p_i(v)},
+\]
+where $\E_{\xi_i}$ denotes expectation over $\xi_i$ alone with all other variables held fixed. Holding all variables other than $U_{w_i}$ and $\xi_i$ fixed, we have for all $u,v\in V(\Tree)$,
+\[
+\E_{U_{w_i}}[f_i(v)]=p_i(v)=\E_{\xi_i}[f_{i-1}(v)],\qquad
+\E_{U_{w_i}}\bigl[|f_i(u)-f_i(v)|\bigr]=|p_i(u)-p_i(v)|\le\E_{\xi_i}\bigl[|f_{i-1}(u)-f_{i-1}(v)|\bigr].
+\]
+Taking full expectations and inducting on $i=1,\dots,N$ yields $\E[f_N(v)]=\E[f_0(v)]$ and $\Pr[f_N(u)\ne f_N(v)]\le\nu$ for every edge $uv$ of $\Tree$.
+
+If $\dist_G(w_i,\pi(v))>R$, then every lift of $w_i$ lies at distance greater than $R$ from $v$ in $\Tree$, so $f_0(v)$ does not depend on $\xi_i$; by induction on $j<i$, $f_{i-1}(v)$ does not depend on $\xi_i$, whence $p_i(v)=f_{i-1}(v)\in\bits$. Since $U_{w_i}\in(0,1)$ strictly, $f_i(v)=\ind{U_{w_i}<f_{i-1}(v)}=f_{i-1}(v)$, so $f_N(v)$ depends only on $\{U_{w_i}:\dist_G(w_i,\pi(v))\le R\}$.
+
+Finally, let $\gamma$ be a deck transformation of $\pi$. It permutes the variables within each family $\xi_i$, preserving the distribution of $\xi_i$. Therefore the equivariance identity
+\[
+f_i(\gamma v)(U,\gamma\xi)=f_i(v)(U,\xi),
+\]
+which holds for $i=0$ by Definition~\ref{def:local-rule}, holds for all $i=1,\dots,N$ by induction. Since $f_N$ does not depend on $\xi$, we obtain $f_N(\gamma v)=f_N(v)$. Because deck transformations act transitively on $\pi^{-1}(w)$, setting $\mathrm{col}'(\pi(v))=2f_N(v)-1$ gives a well-defined coloring on $V$ satisfying (a)--(c) (if $e$ is a loop then $\Pr[\mathrm{col}'(u)\ne\mathrm{col}'(v)]=0\le\nu$; every non-loop edge of $G$ lifts to an edge of $\Tree$).
 \end{proof}
 
-Let $C$ and $C'$ be the covariance matrices of $Y$ and $Y'$ on a ball of radius $R+1$. Because the ball has fewer than $2\cdot10^8\sigma^2$ vertices and the eigenvalues of $C$ are at least $\sigma^2$, the Frobenius norm of $C^{-1/2}C'C^{-1/2}-\mathrm{Id}$ is at most $2\cdot10^{-6}$. In particular, $C'$ is invertible, so $Y'$ has a density on the ball. The Kullback--Leibler divergence of the two Gaussian vectors is at most half the square of this norm. It follows by Pinsker's inequality that their statistical distance is at most $10^{-6}$. Hence, for the field $Y'$, a vertex of $\Tree$ is bichromatic with probability at most $c$. By symmetry, each of its edges is in the minority with probability at most $c/3$. We conclude that Theorem~\ref{unconditional-key-agreement-concrete:thm:monotone}(b) holds on $\Tree$.
+\subsection{Elementary chromatic-number sub-Gaussian concentration}\label{sec:chrom-conc}
 
-\subsection{Transfer by Gaussian symmetrization}
-
-We regard $\Tree$ as the universal cover of $G$. Let $\xi$ be the family of all variables $Z_{w,a}$ and $Z_e$, divided into $n=3|V|+|E|$ \emph{blocks} $\xi_1,\dots,\xi_n$. A block consists of the $Z_{w,a}$ at the lifts $w$ of one vertex, for one $a\in\{1,2,3\}$, or of the $Z_e$ at the lifts of one edge. If $\psi=\psi_0$ is a $\bits$-valued Borel function of finitely many of these variables, define
+\begin{lemma}[local sub-Gaussian concentration]\label{lem:chrom-conc}
+Let $G=(V,E)$ be a cubic multigraph, let $(U_w)_{w\in V}$ be independent random variables, and suppose that for each $v\in V$ the random variable $F_v$ is a function of $\{U_w:\dist_G(w,v)\le R+1\}$ taking values in an interval $[a_v,a_v+l_v]$ of length $l_v\ge0$. Put $M=3\cdot2^{2R+2}$ and $F=\sum_{v\in V}F_v$. Then
 \[
-\psi_i(z_1,\dots,z_i,\xi_{i+1},\dots,\xi_n)=\bigl[\,z_i+\Phi^{-1}\bigl(\E\nolimits_{\xi_i}\psi_{i-1}\bigr)>0\,\bigr]\qquad\text{and}\qquad\psi^*=\psi_n,
+\E\exp(F-\E F)\le\exp\Bigl(\frac M8\sum_{v\in V}l_v^2\Bigr)\qquad\text{and}\qquad\Var F\le\frac M4\sum_{v\in V}l_v^2 .
 \]
-where $\Phi^{-1}(0)=-\infty$ and $\Phi^{-1}(1)=\infty$. Here $z\in\R^n$ is a standard Gaussian vector, and $\E_{\xi_i}$ is the expectation over $\xi_i$ with all other variables fixed. Thus step $i$ replaces a whole block by the single variable $z_i$. Each step is a Gaussian (Ehrhard) symmetrization~\cite{Ehr83} and preserves the expectation, pointwise inequalities between functions, and the property that $2\psi-1$ is odd almost everywhere. Induction shows that $\psi^*$ is non-decreasing in~$z$.
-
-Given an edge $e$ of $G$, let $x_e=2\psi^*(z)-1$, where $\psi$ indicates that the rule assigns the sign $+1$ to a lift of $e$. Define $m_v$ in the same way from a lift of the vertex $v$. The result is independent of the choice of lift. Indeed, the functions $\psi$ of two lifts differ by a deck transformation, which permutes the variables within each block and so preserves the distribution of each block. By induction the functions $\psi_i$ differ only by this permutation of the remaining blocks, and for $i=n$ none remain. Part~(a) of Theorem~\ref{unconditional-key-agreement-concrete:thm:monotone} follows from oddness. We obtain part~(b) by taking all lifts at one lift of $v$ and noting that, for two or three functions $\psi$, all $\psi^*$ lie between $(\min\psi)^*$ and $(\max\psi)^*$, and that consequently the probability that they are not all equal does not increase. The sign $m_v$ need no longer be the majority of the signs of the half-edges at $v$.
-
-In the lemma below, which transfers shifts of $\xi$ to shifts of $z$, the vectors $h$ and $\delta$ are indexed like $\xi$ and have blocks $h_i$ and $\delta_i$.
-
-\begin{lemma}\label{unconditional-key-agreement-concrete:lem:isoperimetry}
-Let $u\in[0,\infty)^n$, and let $h$ be a finitely supported vector such that $\psi(\xi+\delta+h)\ge\psi(\xi)$ for all $\xi$ and all $\delta$ with $|\delta_i|\le u_i$ for $1\le i\le n$. Put $h^*_i=|h_i|$. Then $\psi^*(z-u+h^*)\ge\psi^*(z)$ for all $z$.
 \end{lemma}
 
 \begin{proof}
-We show by induction that $\psi_i$ does not decrease when $h^*_j-u_j$ is added to $z_j$ for all $j\le i$ and $\delta_j+h_j$ is added to $\xi_j$ for all $j>i$. Let $D$ and $D'$ be the sets of values of $\xi_i$ for which $\psi_{i-1}=1$, before and after this change of its other arguments. By the induction hypothesis $D'-h_i$ contains $D+\delta_i$ whenever $|\delta_i|\le u_i$. So, with $\gamma$ the standard Gaussian measure,
+Define an undirected dependency graph $H$ on $V$ in which distinct vertices $u,v$ are adjacent if and only if $\dist_G(u,v)\le 2R+2$. In a cubic multigraph, the closed ball of radius $d=2R+2$ around any vertex $v$ contains at most $1+3(1+2+\dots+2^{d-1})=3\cdot2^d-2$ vertices, so every vertex of $H$ has degree at most $3\cdot2^d-3<M$. By greedy coloring, $V$ partitions into $M$ independent sets $I_1,\dots,I_M$ of $H$. For each $m$, the balls $\{w:\dist_G(w,v)\le R+1\}$ for $v\in I_m$ are pairwise disjoint, so the variables $\{F_v:v\in I_m\}$ are mutually independent.
+
+Let $S_m=\sum_{v\in I_m}(F_v-\E F_v)$ and $W_m=\sum_{v\in I_m}l_v^2$, and set $W=\sum_{m=1}^MW_m=\sum_{v\in V}l_v^2$. If $W=0$, then $F=\E F$ identically and both bounds hold. Otherwise let $\mathcal M=\{m:W_m>0\}$ and $A=\sum_{m\in\mathcal M}\sqrt{W_m}>0$. By Cauchy--Schwarz, $A^2\le|\mathcal M|\sum_{m\in\mathcal M}W_m\le MW$. Set $p_m=\sqrt{W_m}/A$ for $m\in\mathcal M$, so $\sum_{m\in\mathcal M}p_m=1$, and note that $S_m=0$ for $m\notin\mathcal M$. Hence $F-\E F=\sum_{m\in\mathcal M}p_m(S_m/p_m)$. By convexity of $\exp$ (Jensen's inequality) and Hoeffding's lemma~\cite{Hoe63} applied to the independent summands of each $S_m$,
 \[
-\Phi^{-1}(\gamma(D))+u_i\le\Phi^{-1}(\gamma(D'-h_i))\le\Phi^{-1}(\gamma(D'))+|h_i| .
+\E\exp(F-\E F)\le\sum_{m\in\mathcal M}p_m\E\exp\Bigl(\frac{S_m}{p_m}\Bigr)=\sum_{m\in\mathcal M}p_m\prod_{v\in I_m}\E\exp\Bigl(\frac{F_v-\E F_v}{p_m}\Bigr)\le\sum_{m\in\mathcal M}p_m\exp\Bigl(\frac{W_m}{8p_m^2}\Bigr)=\exp\Bigl(\frac{A^2}8\Bigr)\le\exp\Bigl(\frac{MW}8\Bigr).
 \]
-The first inequality is the Gaussian isoperimetric inequality~\cite{ST74,Bor75}. The second holds because, by the Neyman--Pearson lemma, among all sets of the same measure a half-space gains the most measure under a given translation. The claim follows from the definition of $\psi_i$.
+Replacing $F_v$ by $tF_v$ (interval length $|t|l_v$) gives $\E\exp(t(F-\E F))\le\exp(t^2MW/8)$ for all $t\in\R$. Comparing the $t^2$ coefficients as $t\to0$ (valid since $F$ is bounded) yields $\Var F\le MW/4$.
 \end{proof}
 
-\begin{lemma}\label{unconditional-key-agreement-concrete:lem:shifts}
-For every $u\in[0,\infty)^n$ there are vectors $h^v\in\R^n$, $v\in V$, with $\sum_v|h^v|^2\le\Lambda|u|^2$ such that, for all $z$ and all $s>0$, adding $s(h^v-u)$ to $z$ lowers none of the four signs at $v$.
+\subsection{The local rule on the infinite cubic tree}\label{sec:rule-def}
+In this subsection and the next, $\phi_s$ is the density of a centered Gaussian of variance $s^2$, and
+\[
+\delta=\frac1{32},\qquad\tau=\frac3{64},\qquad\sigma=\frac1{16},\qquad\beta=\sqrt{\frac{1-\tau^2}2}.
+\]
+The construction has a sign parameter $\eta\in\signs$ and message bound $6$.
+
+\paragraph{The field.} For an arc $e=(u,v)$ of $\Tree$, let $\bar e=(v,u)$, and let $e'$ and $e''$ be the two arcs other than $\bar e$ entering $u$. The \emph{branch} $\Tree_e$ is the component of $u$ after deleting the edge $uv$. Let $Z_v$ and $Z_e$ be independent standard Gaussians on the vertices and arcs of $\Tree$. For each arc $e$, form the series
+\begin{equation}\label{eq:rule-series}
+X_e=\tau\sum_{k\ge0}\beta^k\sum_{f\in A_k(e)}Z_f,\qquad\text{where}\quad A_0(e)=\{e\},\quad A_{k+1}(e)=A_k(e')\cup A_k(e'').
+\end{equation}
+Since $|A_k(e)|=2^k$ and $2\beta^2=1-\tau^2$, term $k$ has variance $\tau^2(1-\tau^2)^k$. The series converges in $L^2$ to a standard Gaussian satisfying
+\begin{equation}\label{eq:rule-field}
+X_e=\tau Z_e+\beta(X_{e'}+X_{e''}).
+\end{equation}
+At a vertex $v$ entered by arcs $e_1,e_2,e_3$, set $Y_v=X_{e_1}+X_{e_2}+X_{e_3}+\sigma Z_v$. Set the five positive thresholds
+\[
+(t_1,t_2,t_3,t_4,t_5)=\Bigl(\frac{57}{64},\,\frac{90}{64},\,\frac{118}{64},\,\frac{143}{64},\,\frac{166}{64}\Bigr),
+\]
+put $t_0=0$, $t_{-k}=-t_k$ for $1\le k\le5$, and shift all $11$ endpoints by $-\eta s_0$ with $s_0=877/50000=0.01754$: let $\theta_j=t_j-\eta s_0$ for $-5\le j\le5$. These $11$ strictly increasing endpoints partition $\R$ into $12$ intervals,
+\begin{align*}
+I_{-6}&=(-\infty,\theta_{-5}],&\quad I_{-k}&=(\theta_{-k},\theta_{-k+1}]\quad(1\le k\le5),\\
+I_k&=(\theta_{k-1},\theta_k]\quad(1\le k\le5),&\quad I_6&=(\theta_5,\infty).
+\end{align*}
+The \emph{label} $\ell(v)\in\mathcal L=\{-6,\dots,-1,1,\dots,6\}$ is the index of the interval containing $Y_v$.
+
+\paragraph{The messages and colors.} A \emph{message} is an integer in $[-6,6]$. Put $\Psi_{\pm6}(a,b)=\pm6$, and for $l\in\mathcal L\setminus\{\pm6\}$ put
+\[
+\Psi_l(a,b)=\min\bigl(l_++a_++b_+,\,6\bigr)-\min\bigl((-l)_++(-a)_++(-b)_+,\,6\bigr).
+\]
+On each arc $e=(u,v)$, set $M^0_e=0$ and recursively
+\begin{equation}\label{eq:rule-messages}
+M^{k+1}_e=\Psi_{\ell(u)}\bigl(M^k_{e'},M^k_{e''}\bigr).
+\end{equation}
+For messages $a,b,c$, set $C_{\pm6}(a,b,c)=\pm1$, and for $l\in\mathcal L\setminus\{\pm6\}$ set $C_l(a,b,c)=1$ if at least two of the three integers
+\[
+a+\Psi_l(b,c),\qquad b+\Psi_l(a,c),\qquad c+\Psi_l(a,b)
+\]
+exceed $\eta/2$, and $C_l(a,b,c)=-1$ otherwise. Every $\Psi_l$ and $C_l$ is symmetric and non-decreasing in each argument, and satisfies $\Psi_{-l}(-a,-b)=-\Psi_l(a,b)$ and $C_{-l}(-a,-b,-c)=-C_l(a,b,c)$ upon negating $\eta$ (checked exhaustively in \texttt{code/tree\_cut/check.py}). For a vertex $v$ entered by arcs $e_1,e_2,e_3$, put
+\[
+\mathrm{col}_\eta(v)=C_{\ell(v)}\bigl(M^{301}_{e_1},M^{301}_{e_2},M^{301}_{e_3}\bigr).
+\]
+By induction on $k$, $M^k_{(u,v)}$ depends only on labels at vertices in $\Tree_{(u,v)}$ at distance at most $k$ from $v$, so $\mathrm{col}_\eta(v)$ depends only on labels within distance $301$ of $v$. Our finite-radius local rule $\mathrm{col}$ is obtained from $\mathrm{col}_1$ by truncating~\eqref{eq:rule-series} to $k<214{,}000$.
+
+\subsection{Integral recursion, grid discretization, and certificate}\label{sec:rule-comp}
+
+The \emph{variables of the branch} $\Tree_e$ are the Gaussians on its vertices and on the arcs leaving its vertices (including $Z_e$), which determine $X_e$. By~\eqref{eq:rule-field}, the labels in $\Tree_e$ depend only on $X_{\bar e}$ and the variables of $\Tree_e$ other than $Z_e$. Writing $\E_y$ for expectation over the variables of $\Tree_e$ when $y$ is substituted for $X_{\bar e}$, define for any non-negative function $h$ of finitely many labels in $\Tree_e$:
+\begin{equation}\label{eq:rule-densities}
+D_h(x,y)=\E\nolimits_y\bigl[h\cdot\phi_\tau\bigl(x-\beta(X_{e'}+X_{e''})\bigr)\bigr],\qquad
+P_h(x,z)=\int\phi_\tau(y-\beta z)\,D_h(x,y)\,dy,
+\end{equation}
+and let $\lambda_l(s)=\int_{I_l}\phi_\sigma(w-s)\,dw$. Both $D_h$ and $P_h$ are linear in $h$ and reduce to $\phi_1(x)$ when $h\equiv1$.
+
+\begin{lemma}\label{lem:rule-recursion}
+Let $e=(u,v)$ be an arc, and let $h,\bar h,h',h''$ be non-negative functions of finitely many labels in $\Tree_e,\Tree_{\bar e},\Tree_{e'},\Tree_{e''}$ respectively. Then
+\begin{equation}\label{eq:rule-edge}
+\E[h\bar h]=\iint D_h(x,y)\,D_{\bar h}(y,x)\,dx\,dy.
+\end{equation}
+If $h=\ind{\ell(u)=l}\,h'h''$, then
+\begin{equation}\label{eq:rule-vertex}
+D_h(x,y)=\iint\phi_\tau\bigl(x-\beta(x'+x'')\bigr)\,\lambda_l(x'+x''+y)\,P_{h'}(x',x''+y)\,P_{h''}(x'',x'+y)\,dx'\,dx''.
+\end{equation}
 \end{lemma}
 
 \begin{proof}
-We identify functions on $V$ with their lifts to $\Tree$. On them $A$ acts as a symmetric matrix with eigenvalues in $[-3,3]$. Write $u=(u^1,u^2,u^3,u^E)$, with three functions on $V$ and one on $E$, and put $y=\sum_aT_a(A)u^a\ge0$. Adding to $\xi$ a vector $\delta$ with $|\delta_i|\le u_i$ for all $i$ changes each $Y'_w$ by at most $y_w$. For $v\in V$ let $B$ be the ball of radius $R+1$ around a lift of $v$, which we take as its root, and let $d(w)$ be the depth of $w\in B$.
-
-\step{1}{the vector $h^v$} Let $h$ be the vector of least norm whose addition to $\xi$ increases $Y'_w$ by at least $y_w$ for all $w\in B$. It exists because $C'$ is invertible, and it involves only finitely many $Z_w$ and no $Z_e$. Let $h'$ increase $Z_e$ by the value of $u^E$ at the image of $e$, for the three edges $e$ at the root. Then adding $s(\delta+h+h')$ to $\xi$ lowers none of the four signs at the root. By Lemma~\ref{unconditional-key-agreement-concrete:lem:isoperimetry} we can take $h^v=(h+h')^*$, and $|h^v|^2=|h|^2+|h'|^2$.
-
-\step{2}{the norm of $h$} By the Karush--Kuhn--Tucker conditions, $h=\sum_{w\in B}\lambda_w\nabla Y'_w$ with multipliers $\lambda_w\ge0$, and
-\[
-|h|^2=\ip\lambda{C'\lambda}=\ip\lambda y .
-\]
-Let $\zeta_w\ge0$ be the sum of $p_{d(w')}\lambda_{w'}$ over the vertices $w'$ in the subtree of $w$, including $w$. Let $\eta_w$ be $y_w/p_{d(w)}$ minus the same quantity for the parent of $w$, if there is one. Two vertices of depths $i$ and $j$ whose last common ancestor has depth $l$ are at distance $i+j-2l$. So Lemma~\ref{unconditional-key-agreement-concrete:lem:coefficients}(b) and summation by parts give
-\[
-\sum_{w\in B}t_{d(w)}\zeta_w^2\le\ip\lambda{C'\lambda}\qquad\text{and}\qquad\ip\lambda y=\sum_{w\in B}\zeta_w\eta_w .
-\]
-By the Cauchy--Schwarz inequality, $|h|^2\le\sum_{w\in B}(\eta_w)_+^2/t_{d(w)}$.
-
-\step{3}{the sum over $v$} Each arc of $G$ is the last arc of exactly $2^{d-1}$ non-backtracking walks of length $d\ge1$, and three arcs leave each vertex. So the bounds of Step~2, for all $v\in V$, add up to the sum of $Q(y_w,y_{w'})$ over all arcs $(w,w')$ of $G$. By Lemma~\ref{unconditional-key-agreement-concrete:lem:coefficients}(c) this is at most $\ip y{H(A)y}$. In an orthonormal basis of eigenvectors of $A$, the Cauchy--Schwarz inequality and Lemma~\ref{unconditional-key-agreement-concrete:lem:coefficients}(d) give
-\[
-\ip y{H(A)y}\le\Lambda\bigl(|u^1|^2+|u^2|^2+|u^3|^2\bigr).
-\]
-Finally, the terms $|h'|^2$ add up to $2|u^E|^2\le\Lambda|u^E|^2$.
+The branches $\Tree_e$ and $\Tree_{\bar e}$ have disjoint variable sets determining $X_e$ and $X_{\bar e}$, so $X_e$ and $X_{\bar e}$ are independent and the two sets remain independent given $(X_e,X_{\bar e})=(x,y)$, giving~\eqref{eq:rule-edge}. For~\eqref{eq:rule-vertex}, substitute $y$ for $X_{\bar e}$ and condition on $(X_{e'},X_{e''})=(x',x'')$, which has density $\phi_1(x')\phi_1(x'')$. Letting $f',f''$ be the reverses of $e',e''$, we have $Y_u=x'+x''+y+\sigma Z_u$, $X_{f'}=\tau Z_{f'}+\beta(x''+y)$, and $X_{f''}=\tau Z_{f''}+\beta(x'+y)$. The three factors of $h$ therefore depend on disjoint variable sets and are conditionally independent with expectations $\lambda_l(x'+x''+y)$, $P_{h'}(x',x''+y)/\phi_1(x')$, and $P_{h''}(x'',x'+y)/\phi_1(x'')$.
 \end{proof}
 
-\subsection{Concentration by the heat flow}
-
-It remains to prove Theorem~\ref{unconditional-key-agreement-concrete:thm:monotone}(c). Regard $F_v$ as a function of $z$. We first prove the H\"older-type inequality
-\begin{equation}\label{unconditional-key-agreement-concrete:eq:holder}
-\E\exp\Bigl(\sum_vF_v\Bigr)\le\prod_v\bigl(\E\exp(\Lambda F_v)\bigr)^{1/\Lambda}.
-\end{equation}
-It is known to hold if each coordinate of $z$ affects at most $\Lambda$ of the functions~\cite{Fin92}, and for functions of linear forms in $z$ under a spectral condition~\cite{CDP15}. We use the heat flow, as in proofs of the Brascamp--Lieb inequality~\cite{CLL04}. For $0<t\le1$ and a standard Gaussian vector $Z\in\R^n$ put
+\begin{lemma}[Poisson summation]\label{lem:poisson}
+Let $p$ be the density of a Gaussian with variance $v>0$ and any mean, let $d>0$, and put $\theta=\exp(-2\pi^2v/d^2)$. Then
 \[
-g_v(t,z)=\ln\E\exp\bigl(\Lambda F_v(z+\sqrt t\,Z)\bigr),\qquad g=\frac1\Lambda\sum_vg_v .
+\Bigl|\,d\sum_{n\in\Z}p(nd)-1\Bigr|\le\frac{2\theta}{1-\theta}.
 \]
-These functions are bounded and smooth, with bounded derivatives for $t$ bounded away from $0$, and $2\partial_tg_v=\Delta g_v+|\nabla g_v|^2$, where $\Delta$ is the Laplacian. At a given point $(t,z)$ apply Lemma~\ref{unconditional-key-agreement-concrete:lem:shifts} to $u=\sum_v\nabla g_v$, which has non-negative coordinates. Since $g_v$ is non-decreasing in the direction $h^v-u$,
-\[
-|u|^2=\sum_v\ip u{\nabla g_v}\le\sum_v\ip{h^v}{\nabla g_v}\le\sqrt\Lambda\,|u|\Bigl(\sum_v|\nabla g_v|^2\Bigr)^{1/2}.
-\]
-Hence $|\nabla g|^2\le\Lambda^{-1}\sum_v|\nabla g_v|^2$, and so $2\partial_t\exp(g)\ge\Delta\exp(g)$. It follows that $\E\exp(g(t,\sqrt{1-t}\,Z))$ is non-decreasing in $t$. At $t=1$ it is the right-hand side of~\eqref{unconditional-key-agreement-concrete:eq:holder}. As $t\to0$ it tends to the left-hand side, because bounded monotone functions on $\R^n$ are continuous almost everywhere.
-
-By Hoeffding's lemma~\cite{Hoe63}, the right-hand side of~\eqref{unconditional-key-agreement-concrete:eq:holder} is at most $\exp(\sum_v(\E F_v+\Lambda l_v^2/8))$. The functions $-F'_v(-x,-m)$ are also non-decreasing, so by part~(a) the corresponding bound holds for $-F'_v$. By Harris's inequality~\cite{Har60}, $\exp(\sum_vF_v)$ and $\exp(-\sum_vF'_v)$ have non-positive covariance, which gives the first bound in~(c). For the second, apply the first to $sF$ and let $s\to0$.\qed
-
-
-
-%% ---- rules.tex ----
-\section{The five monotone rules}\label{unconditional-key-agreement-concrete:sec:monotone-rule}
-The proof of Proposition~\ref{unconditional-key-agreement-concrete:prop:monotone-rule} goes as follows. Where the field is far from zero, its sign decides. Elsewhere the vertices pass messages for $R$ rounds, so that a vertex near the boundary can follow its neighbors. In successive rounds they apply different functions, all found by numerical optimization. Then we take the rounds one at a time and compute the distribution of the messages.
-
-\subsection{The rules}
-
-For the five rows of Table~\ref{unconditional-key-agreement-concrete:tab:rules}, in order, define a threshold $\theta$ and the step $h$ of the Riemann sums below by
-\[
-\theta=0.95,\ 0.95,\ 0.95,\ 0.9,\ 0.9\qquad\text{and}\qquad1/h=44,\ 42,\ 47,\ 52,\ 60 .
-\]
-Given a field $Y$, the \emph{type} $\tau_v$ of a vertex $v$ is the odd integer $2\lfloor40Y_v/\theta\rfloor+1$, truncated to $[-81,81]$. The types $\pm81$ are \emph{extreme}. A rule is specified by integer-valued functions $\Psi_0,\dots,\Psi_R$ of a type $\tau$ and an even integer $s\in[-126,126]$. These functions must have the properties listed below.
-\begin{itemize}
-\item Each $\Psi_t$ is non-decreasing in both arguments and satisfies $\Psi_t(-\tau,-s)=-\Psi_t(\tau,s)$. If $t=0$ or $\tau$ is extreme, the function does not depend on $s$.
-\item The values of $\Psi_t$ for $t<R$ are odd integers in $[-63,63]$.
-\item If $\tau$ is not extreme, then $\Psi_R(\tau,s)=\Psi_R(\tau,0)+s$ and $|\Psi_R(\tau,s)|<\Psi_R(81,0)$.
-\end{itemize}
-The programs in \texttt{code/monotone} construct these functions and verify the properties. When $t<R$, the function $\Psi_t$ can be described roughly as a sigmoid applied to a weighted sum of $s$, $\tau$ and $\tau^3$. For a vertex $v$ with neighbors $v_0,v_1,v_2$, the \emph{messages} are defined by
-\begin{equation}\label{unconditional-key-agreement-concrete:eq:monotone-messages}
-m^{-1}_{v\to v_0}=\Psi_0(\tau_v,0),\qquad m^t_{v\to v_0}=\Psi_t\bigl(\tau_v,\ m^{t-1}_{v_1\to v}+m^{t-1}_{v_2\to v}\bigr)\qquad(0\le t\le R).
-\end{equation}
-An edge $e=uv$ receives the sign of $m^R_{u\to v}+m^R_{v\to u}$, or the sign of $Z_e$ if this sum is zero. Every message $m^t_{v\to v_0}$ with $t\ge0$ is a non-decreasing odd function of the types within distance $t$ of $v$. It follows that we have defined a monotone rule of depth $R$.
-
-Since the rule is odd, $v$ is bichromatic with probability $1-2\Pr[\mathcal A]$, where $\mathcal A$ is the event that its three edges have sign $+1$. This event holds if $v$ has type $81$ and no neighbor has type $-81$. A neighbor $u$ of type $-81$ would have $Y_v-Y_u>2\theta$. We conclude that
-\begin{equation}\label{unconditional-key-agreement-concrete:eq:monotone-extreme}
-\Pr[\mathcal A,\ \tau_v=81]\ge\Phi\Bigl(\frac{-\theta}{\sqrt{1+\sigma^2}}\Bigr)-3\,\Phi\Bigl(\frac{-2\theta}{\sqrt{2-2\rho_1+2\sigma^2}}\Bigr).
-\end{equation}
-
-\subsection{The computation}
-
-Let $f$, $\kappa_0$ and $\kappa$ be as in Section~\ref{unconditional-key-agreement-concrete:sec:field}. Given $f$ the types are independent, and we write $q(\tau\mid z)=\Pr[\tau_v=\tau\mid f_v=z]$. All five rows satisfy~\eqref{unconditional-key-agreement-concrete:eq:mk-step}, and by conditioning on the $Z_e$, Lemma~\ref{unconditional-key-agreement-concrete:lem:mk-grid} extends to events that depend on these variables. Put $\hat h=(1-10^{-9})h^2$.
-
-The signs at $v$ depend on the messages that enter $v$ in both of the last two rounds. We therefore let $P_t(m,m'\mid z,z_0)$ be the probability that $m^t_{v\to v_0}=m$ and $m^{t-1}_{v\to v_0}=m'$ when the field is generated from $f_v=z$ and $f_{v_0}=z_0$. It is unchanged when all four arguments are negated. Let $P^*_t(m,m'\mid z)$ be the contribution of the extreme types $\tau_v$. Both $P_0$ and $P^*_t$ are sums of numbers $q(\tau\mid z)$. Given the values of $f$ at $v$ and its neighbors, the type $\tau_v$ and the messages from the three neighbors are independent. So for $1\le t\le R$, Lemma~\ref{unconditional-key-agreement-concrete:lem:mk-grid} gives
-\begin{equation}\label{unconditional-key-agreement-concrete:eq:monotone-update}
-P_t(m,m'\mid z,z_0)\ge P^*_t(m,m'\mid z)+\hat h\sum\kappa(z_1,z_2\mid z,z_0)\,q(\tau\mid z)\prod_{i=1}^2P_{t-1}(m_i,m'_i\mid z_i,z).
-\end{equation}
-The sum is over $z_1,z_2\in h\Z$, the non-extreme types $\tau$, and the integers $m_i,m'_i$ with $\Psi_t(\tau,m_1+m_2)=m$ and $\Psi_{t-1}(\tau,m'_1+m'_2)=m'$.
-
-Suppose that $v$ has a non-extreme type $\tau$ and receives $m'_0,m'_1,m'_2$ in round $R-1$, and put $T=\Psi_R(\tau,0)+m'_0+m'_1+m'_2$. Then $m^R_{v\to v_i}=T-m'_i$. So with
-\[
-P^+(T,m'\mid z,z_0)=\tfrac12P_R(m'-T,m'\mid z,z_0)+\sum_{m>m'-T}P_R(m,m'\mid z,z_0),
-\]
-two applications of Lemma~\ref{unconditional-key-agreement-concrete:lem:mk-grid} give
-\begin{equation}\label{unconditional-key-agreement-concrete:eq:monotone-final}
-\Pr[\mathcal A,\ |\tau_v|<81]\ge\hat h^2\sum\kappa_0(z,z_0)\,\kappa(z_1,z_2\mid z,z_0)\,q(\tau\mid z)\prod_{i=0}^2P^+(T,m'_i\mid z_i,z),
-\end{equation}
-where the sum is over $z,z_0,z_1,z_2\in h\Z$, the non-extreme types $\tau$ and all $m'_0,m'_1,m'_2$.
-
-All terms in~\eqref{unconditional-key-agreement-concrete:eq:monotone-update} and~\eqref{unconditional-key-agreement-concrete:eq:monotone-final} are non-negative, so any of them may be rounded down or omitted. The program \texttt{code/monotone/check\_rules.py} evaluates the sums in integer arithmetic, from rational lower bounds on the Gaussian densities and on the $q(\tau\mid z)$. For any number $\bar z$, the density $\kappa(z_1,z_2\mid z,z_0)$ is the product of the two factors $\exp(-(z_i-\bar z)^2/(4\sigma_-^2))$ and a function of $z_1+z_2$, $z$ and $z_0$. So the sums over the variables with the indices $1$ and $2$ reduce to convolutions of arrays of integers, which the program computes exactly by number-theoretic transforms modulo three primes. Adding~\eqref{unconditional-key-agreement-concrete:eq:monotone-extreme} and~\eqref{unconditional-key-agreement-concrete:eq:monotone-final} gives $1-2\Pr[\mathcal A]\le c-10^{-6}$ in all five rows, which proves Proposition~\ref{unconditional-key-agreement-concrete:prop:monotone-rule}.\qed
-
-
-
-%% ---- bisections.tex ----
-\section{Bisections with explicit error terms}\label{sec:bisections}
-Another consequence of the random cut is purely about graphs. The \emph{bisection width} $\bw(G)$ is the least number of edges cut in any division of the vertices into two equal halves. For large cubic graphs, Monien and Preis \cite{MP06} proved the bound $N/6+o(N)$, and Gaspers \cite{Gas26} improved it to $0.1399N+o(N)$. Entries to the CircuitBreaker benchmark \cite{Cir26} report $0.1284N+o(N)$ even for the cutwidth, and balanced random cuts with fewer than $0.1224$ edges per vertex in the limit. The bounds below hold for every $N$, as does the bound $(N+138)/3$ of Clark and Entringer \cite{CE89}. Compared with Theorem~\ref{unconditional-key-agreement-concrete:thm:explicit}, the result in the companion note \cite{note-cubic-bisection-tree-bound} has a smaller leading constant but holds only for vastly larger graphs.
-
-\begin{theorem}\label{unconditional-key-agreement-concrete:thm:explicit}
-Every cubic multigraph $G$ on $N$ vertices satisfies
-\[
-\bw(G)\le\min\bigl(0.13N+2500\sqrt N,\ \ 0.1242N+3.8\cdot10^6\sqrt N,\ \ 0.123N+5.1\cdot10^8\sqrt N\bigr).
-\]
-\end{theorem}
-
-The right-hand side is less than $N/6$ for $N\ge2^{33}$, less than $0.1398N$ for $N\ge2^{36}$ and less than $N/8$ for $N\ge2^{65}$.
-
-\begin{lemma}[rebalancing]\label{unconditional-key-agreement-concrete:lem:rebalance}
-If a set $W$ of vertices of a cubic multigraph $G$ on $N$ vertices is joined to its complement by $k$ edges, then $\bw(G)\le k+\bigl||W|-N/2\bigr|+2$.
 \end{lemma}
 
 \begin{proof}
-We may assume that $|W|\le N/2$, and we add vertices to $W$ one at a time. If some edge leaves $W$, we add its other endpoint; this increases the number $k$ of such edges by at most one. Otherwise we add any vertex, and then $k\le3$. In both cases $\max(k,2)$ increases by at most one.
+If $m$ is the mean, the Poisson summation formula gives $d\sum_np(nd)=\sum_{j\in\Z}\theta^{j^2}\cos(2\pi jm/d)$, and $\theta^{j^2}\le\theta^{|j|}$.
 \end{proof}
 
-\begin{proof}[Proof of Theorem~\ref{unconditional-key-agreement-concrete:thm:explicit}]
-Let $W$ be the set of vertices $v$ with $m_v=1$. By Theorem~\ref{unconditional-key-agreement-concrete:thm:monotone}(b), each of the $3N/2$ edges leaves $W$ with probability at most $2c/3$. By (a) and~(c), $|W|$ has mean $N/2$ and variance at most $\Lambda N/4$. Taking expectations in Lemma~\ref{unconditional-key-agreement-concrete:lem:rebalance} gives
-\begin{equation}\label{unconditional-key-agreement-concrete:eq:bw-monotone}
-\bw(G)\le cN+\tfrac12\sqrt{\Lambda N}+2 ,
+\begin{lemma}\label{lem:rule-sums}
+Let $\kappa=1-6\cdot10^{-8}$. The integral in~\eqref{eq:rule-densities} is at least $\kappa\delta$ times the sum of its integrand over $\delta\Z$, and each of the integrals in~\eqref{eq:rule-edge} and~\eqref{eq:rule-vertex} is at least $(\kappa\delta)^2$ times the sum of its integrand over $(\delta\Z)^2$.
+\end{lemma}
+
+\begin{proof}
+For $r>0$ let $\mathcal G(r)$ be the set of functions $x\mapsto\int\exp(-r(x-m)^2/2)\,d\mu(m)$ for non-negative measures $\mu$. This class is closed under translations and non-negative combinations, and completing the square shows $\mathcal G(r)\cdot\mathcal G(r')\subseteq\mathcal G(r+r')$. From the definitions, $\lambda_l\in\mathcal G(1/\sigma^2)$, $D_h(\cdot,y),P_h(\cdot,z)\in\mathcal G(1/\tau^2)$, and $P_h(x,\cdot)\in\mathcal G(\beta^2/\tau^2)$. Writing $h$ as a finite sum of products $\ind{\ell(u)=l}h'h''$ and applying~\eqref{eq:rule-vertex} gives $D_h(x,\cdot)\in\mathcal G(1/\sigma^2+2\beta^2/\tau^2)$. Hence each of the three integrands, as a function of any single integration variable, belongs to $\mathcal G(r)$ with
+\[
+r=\frac{1+2\beta^2}{\tau^2}+\frac1{\sigma^2}=\frac{2-\tau^2}{\tau^2}+\frac1{\sigma^2}=\frac{8183}9+256=\frac{10487}9<1166.
+\]
+As verified in \texttt{code/tree\_cut/check.py}, $\theta=\exp(-2\pi^2/(r\delta^2))$ satisfies $\kappa(1+2\theta/(1-\theta))\le1$. Applying Lemma~\ref{lem:poisson} to one variable at a time yields the claim.
+\end{proof}
+
+From now on, let $x,x',x'',y,z$ range over $\delta\Z$, $l$ over $\mathcal L=\{-6,\dots,-1,1,\dots,6\}$, and $a,b,m$ over $\{-6,\dots,6\}$. Given $p_k(x,z;m)\ge0$, define
+\[
+J_k(x,y;l,a,b)=(\kappa\delta)^2\sum_{x',x''}\phi_\tau\bigl(x-\beta(x'+x'')\bigr)\,\lambda_l(x'+x''+y)\,p_k(x',x''+y;a)\,p_k(x'',x'+y;b).
+\]
+
+\begin{lemma}[discrete certificate]\label{lem:rule-certificate}
+Let $p_k(x,z;m)\ge0$ for $0\le k\le300$. Suppose that $\sum_mp_k(x,z;m)\le\phi_1(x)$ for all $k,x,z$, and that for all $m>-6$, $k<300$, and $x,z$ we have $p_0(x,z;m)=0$ and
+\begin{equation}\label{eq:rule-step}
+\sum_{a\ge m}p_{k+1}(x,z;a)\le\kappa\delta\sum_y\phi_\tau(y-\beta z)\sum_{l,a,b:\ \Psi_l(a,b)\ge m}J_k(x,y;l,a,b).
 \end{equation}
-and we apply this with rows 1, 4 and~5.
+Let $F\colon\signs^2\to\bits$ be non-decreasing in both arguments. Then for every edge $uv$ of $\Tree$,
+\begin{multline}\label{eq:rule-final}
+\E F\bigl(\mathrm{col}_\eta(u),\mathrm{col}_\eta(v)\bigr)\ge(\kappa\delta)^2\sum_{x,y}\ \sum_{l,a,b}\ \sum_{\bar l,\bar a,\bar b}J_{300}(x,y;l,a,b)\,J_{300}(y,x;\bar l,\bar a,\bar b)\\
+\times F\Bigl(C_l\bigl(a,b,\Psi_{\bar l}(\bar a,\bar b)\bigr),\,C_{\bar l}\bigl(\bar a,\bar b,\Psi_l(a,b)\bigr)\Bigr).
+\end{multline}
+\end{lemma}
+
+\begin{proof}
+Define $L^k_e$ by~\eqref{eq:rule-messages} with $L^0_e=-6$. By monotonicity of $\Psi_l$, induction gives $L^k_e\le M^j_e$ for all $j\ge k$. Let $e=(u,v)$. We show by induction on $k$ that for all non-negative $f(m)$ and $g(l,a,b)$ non-decreasing in $m,a,b$,
+\begin{align}
+\sum_mp_k(x,z;m)\,f(m)&\le P_h(x,z)&&\text{for }h=f(L^k_e),\label{eq:rule-ind-p}\\
+\sum_{l,a,b}J_k(x,y;l,a,b)\,g(l,a,b)&\le D_h(x,y)&&\text{for }h=g\bigl(\ell(u),L^k_{e'},L^k_{e''}\bigr).\label{eq:rule-ind-j}
+\end{align}
+By linearity it suffices for~\eqref{eq:rule-ind-p} to take $f=\ind{\cdot\ge m}$. The cases $m=-6$ and $k=0$ are immediate from the hypotheses; otherwise apply~\eqref{eq:rule-step} and~\eqref{eq:rule-ind-j} at $k-1$ with $g(l,a,b)=\ind{\Psi_l(a,b)\ge m}$, followed by Lemma~\ref{lem:rule-sums}. For~\eqref{eq:rule-ind-j}, expand $h$ over $(l,a,b)$, apply~\eqref{eq:rule-vertex} and Lemma~\ref{lem:rule-sums}, and apply~\eqref{eq:rule-ind-p} first to the sum over $a$ and then to the sum over $b$.
+
+Finally, let $(l,a,b)=(\ell(u),L^{300}_{e'},L^{300}_{e''})$ and $(\bar l,\bar a,\bar b)$ be the corresponding triple for $\bar e$. The messages $M^{301}$ entering $u$ are at least $a,b$, and $L^{301}_{\bar e}=\Psi_{\bar l}(\bar a,\bar b)$, and likewise at $v$. By monotonicity of $C_l$ and $F$, applying~\eqref{eq:rule-edge}, Lemma~\ref{lem:rule-sums}, and~\eqref{eq:rule-ind-j} twice yields~\eqref{eq:rule-final}.
 \end{proof}
 
+\begin{proposition}\label{prop:tree-rule}
+Truncating~\eqref{eq:rule-series} to $k<214{,}000$ turns $\mathrm{col}_1$ into a local rule $\mathrm{col}$ of radius at most $R=214{,}000+301=214{,}301$ on $\Tree$ with cut probability at most $\nu=0.0797693$ and bias $|\Pr[\mathrm{col}(u)=1]-1/2|\le0.0000168$ (hence $|\E[\mathrm{col}(u)]|\le\mu_0=0.0000336$).
+\end{proposition}
 
-\clearpage
+\begin{proof}
+Because every term on the right-hand sides of~\eqref{eq:rule-step} and~\eqref{eq:rule-final} is non-negative, rounding non-negative numbers down and omitting terms preserves valid lower bounds. The program \texttt{code/tree\_cut/run.sh} computes rational lower bounds for $\phi_1$, $\phi_\tau$, and $\lambda_l$ via power series with explicit remainder bounds, runs exact integer arithmetic sequentially (one process at a time, $\approx51\text{ MB}$ static arrays, $\approx40\text{ MB}$ peak RSS, and $\approx76\text{ s}$ runtime) with downward rounding in \texttt{sums.c} (retaining $|x|,|x'|,|x''|,|y|\le164\,\delta=5.125$, arguments of $\phi_\tau$ within $10.5\,\delta$, and $|x'+x''+y|\le94\,\delta$ for $l\in\mathcal L\setminus\{\pm6\}$; for grid points $(x,z)$ with $|x|\le5.125$ outside $|x+z|\le94\,\delta$, $p_k(x,z;m)$ in Lemma~\ref{lem:rule-certificate} is set to the lower bound for $\phi_1(x)$ at $m=-6$ and $0$ for $m>-6$, and $p_k=0$ for $|x|>5.125$, which trivially satisfies all hypotheses of Lemma~\ref{lem:rule-certificate}), and evaluates~\eqref{eq:rule-final} for $F(s,s')=\ind{s=1}$ and $F(s,s')=\ind{s=s'=1}$ to certify
+\begin{align*}
+\Pr[\mathrm{col}_1(u)=1]&\ge 0.4999877,&\qquad\Pr[\mathrm{col}_1(u)=\mathrm{col}_1(v)=1]&\ge 0.4601175,\\
+\Pr[\mathrm{col}_{-1}(u)=1]&\ge 0.4999833,&\Pr[\mathrm{col}_{-1}(u)=\mathrm{col}_{-1}(v)=1]&\ge 0.4601133.
+\end{align*}
+Negating $\eta$ and all Gaussians almost surely negates all labels (since $-\theta_j = -t_j + \eta s_0 = t_{-j} - (-\eta)s_0$), messages, and colors, so $\mathrm{col}_{-1}$ has the same distribution as $-\mathrm{col}_1$. Hence $\Pr[\mathrm{col}_1(u)\ne\mathrm{col}_1(v)]\le1-0.4601175-0.4601133=0.0797692$ and $|\Pr[\mathrm{col}_1(u)=1]-1/2|\le0.0000167$.
 
-%% ---- refs.tex ----
+Restricting~\eqref{eq:rule-series} to $k<214{,}000$ makes each truncated $X_e$ depend only on arcs leaving vertices at distance at most $214{,}000$ from the head of $e$; since $\mathrm{col}_1(v)$ depends only on labels within distance $301$ of $v$, the truncated rule $\mathrm{col}$ has radius at most $R=214{,}000+301=214{,}301$. For each vertex $w$, the three omitted tails $\Delta X_{e_i}$ are independent centered Gaussians of variance $(1-\tau^2)^{214000}$, so $\Delta Y_w$ is a centered Gaussian of variance $v_{\mathrm{tail}}=3(1-\tau^2)^{214000}<3\exp(-214{,}000\cdot9/4096)<3e^{-470.2}<2^{-676}$. Conditional on the arc variables (which determine $Y_w-\sigma Z_w$ and $\Delta Y_w$ independently of $Z_w$), crossing any one of the $11$ label thresholds requires $\sigma Z_w$ to fall in an interval of length $|\Delta Y_w|$. Since $\phi_\sigma\le\frac1{\sigma\sqrt{2\pi}}=\frac{16}{\sqrt{2\pi}}<7$ and $\E|\Delta Y_w|<\sqrt{v_{\mathrm{tail}}}<2^{-338}$, each label $\ell(w)$ changes with probability at most $11\cdot7\cdot2^{-338}<2^{-331}$. For an edge $uv$, the union of the balls of radius $301$ around $u$ and $v$ contains $2(2^{302}-1)<2^{303}$ vertices, so $\Pr[\mathrm{col}(u)\ne\mathrm{col}_1(u)\text{ or }\mathrm{col}(v)\ne\mathrm{col}_1(v)]<2^{303-331}=2^{-28}<10^{-8}$. Adding $2^{-28}$ to the bounds above gives cut probability at most $0.0797692+2^{-28}<0.0797693=\nu$ and bias at most $0.0000167+2^{-28}<0.0000168$, so $|\E[\mathrm{col}(u)]|\le0.0000336=\mu_0$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:local-cut}]
+Apply Lemma~\ref{lem:transfer} to the local rule $\mathrm{col}$ of Proposition~\ref{prop:tree-rule}. This immediately gives parts (a) and~(b) of Theorem~\ref{thm:local-cut}. By Lemma~\ref{lem:transfer}(c), every function $F_v$ of $\{\mathrm{col}'(u):\dist_G(u,v)\le1\}$ depends only on $\{U_w:\dist_G(w,v)\le R+1\}$. Applying Lemma~\ref{lem:chrom-conc} with $M=3\cdot2^{2R+2}=3\cdot2^{428604}<2^{428606}=\Lambda$ gives part~(c).
+\end{proof}
+
 \begin{thebibliography}{MMMM00}\small\raggedright
-\bibitem[BDKPPSY11]{BDKPPSY11} B.~Barak, Y.~Dodis, H.~Krawczyk, O.~Pereira, K.~Pietrzak, F.-X. Standaert and Y.~Yu. Leftover hash lemma, revisited. In \emph{CRYPTO 2011}, pages 1--20. ePrint 2011/088.
+\bibitem[BDKPPSY11]{BDKPPSY11} B.~Barak, Y.~Dodis, H.~Krawczyk, O.~Pereira, K.~Pietrzak, F.-X. Standaert and Y.~Yu. Leftover hash lemma, revisited. In \emph{CRYPTO 2011}, pages 1--20.
 \bibitem[BGP12]{BGP12} I.~Benjamini, O.~Gurel-Gurevich and R.~Peled. On $k$-wise independent distributions and Boolean functions. arXiv:1201.3261, 2012.
-\bibitem[Bor75]{Bor75} C.~Borell. The Brunn--Minkowski inequality in Gauss space. \emph{Inventiones Mathematicae} 30(2):207--216, 1975.
-\bibitem[CDP15]{CDP15} W.-K. Chen, N.~Dafnis and G.~Paouris. Improved H\"older and reverse H\"older inequalities for Gaussian random vectors. \emph{Advances in Mathematics} 280:643--689, 2015.
-\bibitem[CE89]{CE89} L.~H. Clark and R.~C. Entringer. The bisection width of cubic graphs. \emph{Bulletin of the Australian Mathematical Society} 39(3):389--396, 1989.
-\bibitem[CGHV15]{CGHV15} E.~Cs\'oka, B.~Gerencs\'er, V.~Harangi and B.~Vir\'ag. Invariant Gaussian processes and independent sets on regular graphs of large girth. \emph{Random Structures and Algorithms} 47(2):284--303, 2015. arXiv:1305.3977.
 \bibitem[Che10]{Che10} M.~Cheraghchi. Applications of derandomization theory in coding. PhD thesis, EPFL, 2010.
-\bibitem[Cir26]{Cir26} CircuitBreaker benchmark. Pull requests 767 (AuraFamerCode), 859 (galarnon42), 912 (jjtripodo-lgtm), 915 (zuiris), 995 and 1014 (GordoAR) in the repository \texttt{Layr-Labs/circuitbreaker-llm-verifier}, 2026.
-\bibitem[CK16]{CK16} R.~Chen and V.~Kabanets. Correlation bounds and \#SAT algorithms for small linear-size circuits. \emph{Theoretical Computer Science} 654:2--10, 2016.
-\bibitem[Cla26a]{note-cubic-bisection-tree-bound} Claude. \emph{The Tree Is the Worst Case: Bisecting Cubic Graphs}. 2026. Note 000216 (\texttt{cubic-bisection-tree-bound}) in this repository.
-\bibitem[Cla26b]{note-beyond-five-n-gates} Claude. \emph{Sumset Extractors Need $5.23n$ Gates}. 2026. Note 000143 (\texttt{beyond-five-n-gates}) in this repository.
-\bibitem[Cla26c]{note-p-needs-superlinear-circuits} Claude. \emph{P Does Not Have Circuits of Linear Size}. 2026. Note 000139 (\texttt{p-needs-superlinear-circuits}) in this repository.
-\bibitem[Cla26d]{note-unconditional-pke} Claude. \emph{Unconditional Fine-Grained Public-Key Encryption}. 2026. Note 000020 (\texttt{unconditional-pke}) in this repository.
-\bibitem[CLL04]{CLL04} E.~A. Carlen, E.~H. Lieb and M.~Loss. A sharp analog of Young's inequality on $S^N$ and related entropy inequalities. \emph{Journal of Geometric Analysis} 14(3):487--520, 2004.
-\bibitem[CM97]{CM97} C.~Cachin and U.~M. Maurer. Unconditional security against memory-bounded adversaries. In \emph{CRYPTO 1997}, pages 292--306.
-\bibitem[CMS26]{CMS26} G.~Couteau, N.~Melissaris and T.~Radhika Sajith. Hardness self-amplification in linear algebra and fine-grained cryptography. arXiv:2611.04680, 2026.
-\bibitem[dMU21]{dMU21} L.~de~Moura and S.~Ullrich. The Lean~4 theorem prover and programming language. In \emph{CADE 2021}, pages 625--635.
-\bibitem[DP07]{DP07} S.~Dziembowski and K.~Pietrzak. Intrusion-resilient secret sharing. In \emph{FOCS 2007}, pages 227--237. ePrint 2007/359.
-\bibitem[DPW14]{DPW14} Y.~Dodis, K.~Pietrzak and D.~Wichs. Key derivation without entropy waste. In \emph{EUROCRYPT 2014}, pages 93--110. ePrint 2013/708.
-\bibitem[DVV16]{DVV16} A.~Degwekar, V.~Vaikuntanathan and P.~N. Vasudevan. Fine-grained cryptography. In \emph{CRYPTO 2016, Part III}, pages 533--562. ePrint 2016/580.
-\bibitem[Ehr83]{Ehr83} A.~Ehrhard. Sym\'etrisation dans l'espace de Gauss. \emph{Mathematica Scandinavica} 53:281--301, 1983.
-\bibitem[Fin92]{Fin92} H.~Finner. A generalization of H\"older's inequality and some probability inequalities. \emph{The Annals of Probability} 20(4):1893--1901, 1992.
-\bibitem[Gas26]{Gas26} S.~Gaspers. Path decompositions of sparse graphs via Gaussian sweeps and faster exponential algorithms. arXiv:2611.05146, 2026.
-\bibitem[GKST18]{GKST18} A.~Golovnev, A.~S. Kulikov, A.~V. Smal and S.~Tamaki. Gate elimination: circuit size lower bounds and \#SAT upper bounds. \emph{Theoretical Computer Science} 719:46--63, 2018.
-\bibitem[GLSS15]{GLSS15} D.~Gavinsky, S.~Lovett, M.~Saks and S.~Srinivasan. A tail bound for read-$k$ families of functions. \emph{Random Structures \& Algorithms} 47(1):99--108, 2015.
+\bibitem[DPW14]{DPW14} Y.~Dodis, K.~Pietrzak and D.~Wichs. Key derivation without entropy waste. In \emph{EUROCRYPT 2014}, pages 93--110.
 \bibitem[GUV09]{GUV09} V.~Guruswami, C.~Umans and S.~Vadhan. Unbalanced expanders and randomness extractors from Parvaresh--Vardy codes. \emph{Journal of the ACM} 56(4):20:1--20:34, 2009.
-\bibitem[Har60]{Har60} T.~E. Harris. A lower bound for the critical probability in a certain percolation process. \emph{Proceedings of the Cambridge Philosophical Society} 56(1):13--20, 1960.
-\bibitem[Hil92]{Hil92} A.~P. Hiltgen. Constructions of feebly-one-way families of permutations. In \emph{AUSCRYPT 1992}, pages 422--434.
-\bibitem[HN09]{HN09} E.~A. Hirsch and S.~I. Nikolenko. A feebly secure trapdoor function. In \emph{CSR 2009}, pages 129--142.
 \bibitem[Hoe63]{Hoe63} W.~Hoeffding. Probability inequalities for sums of bounded random variables. \emph{Journal of the American Statistical Association} 58(301):13--30, 1963.
-\bibitem[HR24]{HR24} J.~Holmgren and R.~Rothblum. Linear-size Boolean circuits for multiselection. In \emph{CCC 2024}, pages 11:1--11:20. ECCC TR23-113.
 \bibitem[HT16]{HT16} M.~Hayashi and T.~Tsurumaru. More efficient privacy amplification with less random seeds via dual universal hash function. \emph{IEEE Transactions on Information Theory} 62(4):2213--2232, 2016.
-\bibitem[IM02]{IM02} K.~Iwama and H.~Morizumi. An explicit lower bound of $5n-o(n)$ for Boolean circuits. In \emph{MFCS 2002}, pages 353--364.
-\bibitem[IR89]{IR89} R.~Impagliazzo and S.~Rudich. Limits on the provable consequences of one-way permutations. In \emph{STOC 1989}, pages 44--61.
 \bibitem[KO63]{KO63} A.~Karatsuba and Yu.~Ofman. Multiplication of multidigit numbers on automata. \emph{Soviet Physics Doklady} 7:595--596, 1963.
-\bibitem[KP80]{KP80} P.~Klein and M.~S. Paterson. Asymptotically optimal circuit for a storage access function. \emph{IEEE Transactions on Computers} C-29(8):737--738, 1980.
-\bibitem[LLW19]{LLW19} R.~LaVigne, A.~Lincoln and V.~Vassilevska~Williams. Public-key cryptography in the fine-grained setting. In \emph{CRYPTO 2019, Part III}, pages 605--635. ePrint 2019/625.
-\bibitem[LM23]{LM23} L.~Lichev and D.~Mitsche. On the minimum bisection of random $3$-regular graphs. \emph{The Electronic Journal of Combinatorics} 30(2), article~P2.40, 2023. arXiv:2009.00598.
-\bibitem[LT80]{LT80} R.~J. Lipton and R.~E. Tarjan. Applications of a planar separator theorem. \emph{SIAM Journal on Computing} 9(3):615--627, 1980.
 \bibitem[Lu04]{Lu04} C.-J. Lu. Encryption against storage-bounded adversaries from on-line strong extractors. \emph{Journal of Cryptology} 17(1):27--42, 2004.
-\bibitem[LY21]{LY21} J.~Li and T.~Yang. $3.1n-o(n)$ circuit lower bounds for explicit functions. In \emph{STOC 2022}, pages 1180--1193.
-\bibitem[Lyo17]{Lyo17} R.~Lyons. Factors of IID on trees. \emph{Combinatorics, Probability and Computing} 26(2):285--300, 2017. arXiv:1401.4197.
-\bibitem[Mau92]{Mau92} U.~M. Maurer. Conditionally-perfect secrecy and a provably-secure randomized cipher. \emph{Journal of Cryptology} 5(1):53--66, 1992.
 \bibitem[McD89]{McD89} C.~McDiarmid. On the method of bounded differences. In \emph{Surveys in Combinatorics 1989}, pages 148--188. Cambridge University Press, 1989.
-\bibitem[Mer78]{Merkle78} R.~C. Merkle. Secure communications over insecure channels. \emph{Communications of the ACM} 21(4):294--299, 1978.
-\bibitem[MP06]{MP06} B.~Monien and R.~Preis. Upper bounds on the bisection width of $3$- and $4$-regular graphs. \emph{Journal of Discrete Algorithms} 4(3):475--498, 2006.
-\bibitem[MS26]{MS26} O.~S. Mishra and R.~Santhanam. An explicit $4n-O(\log n)$ size lower bound against general Boolean circuits. ECCC TR26-260, 2026. Revision~1.
-\bibitem[MSW26]{MSW26} S.~McGuire, S.~Schlesinger and R.~Williams. Explicit functions requiring larger than $4.5n$ size circuits. Manuscript, 2026. Proof and certificates for the constant $4.6155$ in the repository \texttt{rrwilliams0/circuit-lb-4.6155n}.
 \bibitem[Nec66]{Nec66} \'E.~I. Nechiporuk. On a Boolean function. \emph{Soviet Mathematics Doklady} 7(4):999--1000, 1966.
-\bibitem[NW93]{NW93} N.~Nisan and A.~Wigderson. Rounds in communication complexity revisited. \emph{SIAM Journal on Computing} 22(1):211--219, 1993.
 \bibitem[NZ96]{NZ96} N.~Nisan and D.~Zuckerman. Randomness is linear in space. \emph{Journal of Computer and System Sciences} 52(1):43--52, 1996.
-\bibitem[Ope26]{Ope26} OpenAI. The matrix multiplication exponent is nine fourths. Preprint in the repository \texttt{openai/math}, 24~November 2026.
-\bibitem[Pau77]{Pau77} W.~J. Paul. A $2.5n$-lower bound on the combinational complexity of Boolean functions. \emph{SIAM Journal on Computing} 6(3):427--443, 1977.
 \bibitem[PV05]{PV05} F.~Parvaresh and A.~Vardy. Correcting errors beyond the Guruswami--Sudan radius in polynomial time. In \emph{FOCS 2005}, pages 285--294.
 \bibitem[Ran93]{Ran93} D.~Randall. Efficient generation of random nonsingular matrices. \emph{Random Structures and Algorithms} 4(1):111--118, 1993.
-\bibitem[ST74]{ST74} V.~N. Sudakov and B.~S. Tsirelson. Extremal properties of half-spaces for spherically invariant measures. \emph{Zapiski Nauchnykh Seminarov LOMI}, 1974.
 \bibitem[SU70]{SU70} R.~Sethi and J.~D. Ullman. The generation of optimal code for arithmetic expressions. \emph{Journal of the ACM} 17(4):715--728, 1970.
-\bibitem[Tho79]{Tho79} C.~D. Thompson. Area-time complexity for VLSI. In \emph{STOC 1979}, pages 81--88.
-\bibitem[Vad04]{Vad04} S.~P. Vadhan. Constructing locally computable extractors and cryptosystems in the bounded-storage model. \emph{Journal of Cryptology} 17(1):43--77, 2004. ePrint 2002/162.
-\bibitem[Wei26]{Wei26} D.~Weis. The list-distinctness theorem behind $\omega=9/4$ implies superlinear Boolean circuit lower bounds. Manuscript, 2026.
+\bibitem[Vad04]{Vad04} S.~P. Vadhan. Constructing locally computable extractors and cryptosystems in the bounded-storage model. \emph{Journal of Cryptology} 17(1):43--77, 2004.
 \bibitem[Wei91]{Wei91} V.~K. Wei. Generalized Hamming weights for linear codes. \emph{IEEE Transactions on Information Theory} 37(5):1412--1418, 1991.
-\bibitem[Zam26]{Zam26} O.~Zamir. Post on X on the element distinctness bound that follows from~\cite[Theorem~2.2]{Ope26}, 2026.
-\bibitem[Zho26]{Zho26} H.~Zhou. Asymptotic spectral geometry and the complexity of tensors. arXiv:2611.38525, 2026.
 \end{thebibliography}
-
 
 \end{document}
