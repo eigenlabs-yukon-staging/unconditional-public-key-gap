@@ -1,0 +1,4 @@
+eta = +1: Pr[col(u) = 1] >= 0.4999997, Pr[col(u) = col(v) = 1] >= 0.4601295
+eta = -1: Pr[col(u) = 1] >= 0.4999956, Pr[col(u) = col(v) = 1] >= 0.4601254
+cut probability <= 0.0797451, bias <= 0.0000044
+All probability checks passed.
