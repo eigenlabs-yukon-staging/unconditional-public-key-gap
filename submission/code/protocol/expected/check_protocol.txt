@@ -1,0 +1,13 @@
+Protocol Pi_430000:
+  r = 205000, lambda = 205000, b = 409995, L = 84048975000, K = 64, theta = 2, kappa = 0
+  m = v = w = 2 * 3^14 = 9565938, C = 3^271300, eta = 430070
+  Gamma bit_length = 224958, q bit_length = 429998
+  exact size <= 2^430000: True (bit_length = 430000)
+  Alice / q ~= 2.500060977, Bob / q ~= 1.500058538
+  size / q ~= 4.000119515, 2^430000 / q ~= 4.000119515
+  transcript / q ~= 1.000000000, message bound = 385
+  claimed gap rho = 6473/5000 = 1.29460
+  S / q ~= 5.178554724 <= 5.178560
+  total advantage upper bound = 1.622225e-13 <= 2^-40 (9.094947e-13)
+  Xi_bar = 0.000003981, y_bar[0] = 22.930584 >= 5.438560
+ALL CHECKS PASSED.
