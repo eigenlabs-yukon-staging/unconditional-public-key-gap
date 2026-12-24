@@ -14,6 +14,6 @@ The size formula is in `parameters.py`. Variables are named as in the paper, wit
 
 ## Data
 
-- `data/blocks.json` has one base code for each r. The linear forms 0 to r−1 are the coordinates, and each pair in `sums` appends the sum of two earlier forms. A formula is a pair of lists of forms, one for each child of the root. The list [a, b, c, d] is the tree (((a, b), c), d). The codes with r < 8 serve only the toys.
+- `data/blocks.json` has one base code for each r. The linear forms 0 to r−1 are the coordinates, and each pair in `sums` appends the sum of two earlier forms. A formula is a pair of lists of forms, one for each child of the root. The list [a, b, c, d] is the tree (((a, b), c), d). The seven-bit code is used in single.py. Its hash uses a five-way multiplication circuit for the condenser and its compaction retains the sum at each second output.
 - `data/ranges.json` has the parameter sets. `lg_range` gives the logarithms of the ends of the range. `S0`, `S1` and the entries of `vartheta` are multiples of q, and `inverse_alpha` and `ten_beta` list 1/α<sub>j</sub> and 10β<sub>j</sub>. `labels` lists the labels of each class in order; if it is absent, they are 00, 01, 10, 11. `sampler_field` lists the exponents of a polynomial of degree w. In `m` and `v`, [d, k] stands for the field given by X<sup>d</sup> + X<sup>k</sup> + 1.
 - `data/toys.json` has the toy instances. They test the wiring, and are far too small to be valid or secure.

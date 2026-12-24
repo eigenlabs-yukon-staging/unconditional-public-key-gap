@@ -1,3 +1,5 @@
+For the current r = 7 application run the steps in ../README.md. The rest describes r = 8.
+
 # Collisions in the base code
 
 In the code used at sizes below 2<sup>45</sup>, two blocks might share a codeword. These programs bound the entropy that can be lost (Lemma 10.4 of the paper).

@@ -1,6 +1,6 @@
-"""Verifies the bound on the entropy loss upsilon of the base code with r = 8 (Lemma 10.4).
+"""Verifies the bound on the entropy loss upsilon of the base code with r = 7 or r = 8 (extended Lemma 10.4).
 
-Usage: python3 check.py ./count
+Usage: python3 check.py ./count 7  (omit 7 for the historical r = 8)
 
 A vector over F_2 is an integer.  A multilinear polynomial has one bit for each monomial,
 and leaf v of formula t has the number 6 t + v.
@@ -12,13 +12,16 @@ import sys
 from fractions import Fraction
 from pathlib import Path
 
-R = 8
+R = 7 if len(sys.argv) == 3 and sys.argv[2] == "7" else 8
 # The vertices of a formula other than the root, as sets of leaves, by weight.
 VERTICES = {1: [{v} for v in range(6)], 2: [{0, 1}, {3, 4}], 3: [{0, 1, 2}, {3, 4, 5}], 4: []}
 WITHOUT = [sum(1 << m for m in range(2 ** R) if not m >> i & 1) for i in range(R)]
 # These two constants affect the quality of the bound and the running time only.
 FUNCTIONALS = {2: 28, 3: 16, 4: 28}
 EFFORT = 37
+if R == 7:
+    FUNCTIONALS = {2: 15, 3: 15, 4: 21}
+    EFFORT = 38
 
 
 def require(condition, what):
@@ -85,6 +88,9 @@ def load():
     forms = [1 << i for i in range(R)]
     for i, j in data["sums"]:
         forms.append(forms[i] ^ forms[j])
+    if R == 7:
+        require(len(data["formulas"]) == 10 and len(data["sums"]) == 15, "seven-bit instance")
+        require(all(0 <= v < len(forms) for pair in data["formulas"] for part in pair for v in part), "leaf indices")
     require(all(len(left) == len(right) == 3 for left, right in data["formulas"]), "shape")
     formulas = [[forms[i] for i in left + right] for left, right in data["formulas"]]
     return formulas, Fraction(data["upsilon"])
@@ -94,9 +100,13 @@ def upper_bound(formulas, program):
     space = kernel((1 << 6 * t + v, omega(forms, {v}))
                    for t, forms in enumerate(formulas) for v in range(6))
     print("%d formulas; K has dimension %d" % (len(formulas), len(space)), flush=True)
+    if R == 7:
+        require(len(space) == 39, "dimension over the binary field")
     numbers = [len(space), EFFORT]
     for k in (2, 3, 4):
         basis = functionals(formulas, k)[:FUNCTIONALS[k]]
+        if R == 7:
+            require(len(basis) == FUNCTIONALS[k], "functional count")
         numbers += [len(basis), len(formulas) * len(VERTICES[k - 1])]
         numbers += [pack(dot(equation, e) for e in space)
                     for functional in basis for equation in equations(formulas, k, functional)]
@@ -109,7 +119,14 @@ def main():
     formulas, upsilon = load()
     bound = upper_bound(formulas, sys.argv[1])
     print("expected multiplicity <= %d.%06d" % divmod(-(-bound * 10 ** 6 // 1), 10 ** 6))
-    require(bound ** upsilon.denominator <= 2 ** upsilon.numerator, "the bound on upsilon")
+    if R == 7:
+        require(100543 ** 128 > 2 * 100000 ** 128, "128th root bound")
+        log_lower = 2 * sum(Fraction(1, (2*i+1) * 3**(2*i+1)) for i in range(8))
+        require(log_lower * Fraction(14427, 10000) > 1, "natural logarithm of 2")
+        adjusted = 128 * Fraction(14427, 10000) * Fraction(543, 100000) * (bound - 1)
+        require(adjusted <= upsilon, "moment charge")
+    else:
+        require(bound ** upsilon.denominator <= 2 ** upsilon.numerator, "the bound on upsilon")
     print("upsilon <= %s: PASS" % upsilon)
 
 

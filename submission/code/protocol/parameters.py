@@ -119,6 +119,30 @@ def multiplication_gates(m):
     return 2 * products + recombination + m - 2
 
 
+
+@lru_cache(None)
+def split_widths(m):
+    h = (m + 4) // 5
+    last = m - 4 * h
+    if last < 1 or h < 5:
+        raise ValueError("split size")
+    return [h, last, h] + [h + 4] * 6
+
+
+@lru_cache(None)
+def split_cost(m):
+    """Products, one expansion, and one recombination before reduction."""
+    widths = split_widths(m)
+    h, last = widths[:2]
+    rank = sum(karatsuba(w)[0] for w in widths)
+    expansion = 24 * (h + 4) + rank - sum(widths)
+    recombination = sum(karatsuba(w)[1] for w in widths)
+    recombination += 70 * (2 * h + 2)
+    n = 2 * h - 1
+    recombination += 7 * (n - 6) + 5 * (n - 1) + 7 * (h - 1) + last - 1
+    return rank, expansion, recombination
+
+
 def secret_nodes(p):
     """Nodes of Alice and of Bob for the secrets of one bucket."""
     a, r = p.a, p.r
@@ -165,14 +189,21 @@ def stage_nodes(p, stage, groups, ceiling):
     length = ceiling(buckets / lists)
     windows = ceiling(buckets / (stage.mu * lists))
     compaction = lists * length * (p.kappa * (2 * p.lam + 3) + p.lam)
+    if p.r == 7:
+        compaction -= lists * length * p.kappa * p.lam // 2
 
     m, v = stage.m, stage.v
     coefficients = ceiling(Fraction(windows * p.lam * lists) / m)
     stride = isqrt(stage.C) + 1
-    forms = (coefficients + stage.f) * (karatsuba(m)[0] - m) + 2 * (karatsuba(v)[0] - v)
-    evaluation = 2 * coefficients * karatsuba(m)[0] + stage.eta * (2 * m - 2)
-    evaluation += (stride - 1 + ceil(Fraction(stage.C, stride))) * multiplication_gates(m)
-    evaluation -= stride // 2 * sum(karatsuba(m))
+    rank, rec = karatsuba(m)
+    expand = rank - m
+    if p.r == 7:
+        rank, expand, rec = split_cost(m)
+    forms = (coefficients + stage.f) * expand + 2 * (karatsuba(v)[0] - v)
+    evaluation = 2 * coefficients * rank + stage.eta * (2 * m - 2)
+    multiply = rank + rec + 2 * m - 2 + expand
+    evaluation += (stride - 1 + ceil(Fraction(stage.C, stride))) * multiply
+    evaluation -= stride // 2 * (rank + rec)
     output = ceil(Fraction(stage.output_bits, v)) * multiplication_gates(v)
     output += stage.output_bits + stage.offset_bits
     return masks + compaction + forms + stage.f * evaluation + output

@@ -1,0 +1,54 @@
+225 identities for the split multiplication maps
+split counts 151 2552 3093 14210
+split counts 329 8084 9147 41369
+split counts 394 10776 12034 54723
+split counts 401 11142 12433 56488
+split counts 406 11304 12610 57268
+split counts 407 11319 12624 57324
+split counts 409 11377 12680 57560
+split counts 415 11586 12903 58524
+split counts 418 11649 12983 58889
+split counts 449 12726 14149 63791
+split counts 455 12879 14316 64475
+split counts 473 13877 15376 68847
+irreducible over F2, exponents 19 5 2 1 0
+irreducible over F2, exponents 20 3 0
+irreducible over F2, exponents 21 2 0
+irreducible over F2, exponents 22 1 0
+irreducible over F2, exponents 151 3 0
+irreducible over F2, exponents 174 13 0
+irreducible over F2, exponents 263 93 0
+irreducible over F2, exponents 313 79 0
+irreducible over F2, exponents 321 31 0
+irreducible over F2, exponents 327 34 0
+irreducible over F2, exponents 329 50 0
+irreducible over F2, exponents 375 16 0
+irreducible over F2, exponents 383 90 0
+irreducible over F2, exponents 394 135 0
+irreducible over F2, exponents 401 152 0
+irreducible over F2, exponents 406 141 0
+irreducible over F2, exponents 407 71 0
+irreducible over F2, exponents 409 87 0
+irreducible over F2, exponents 415 102 0
+irreducible over F2, exponents 418 199 0
+irreducible over F2, exponents 449 134 0
+irreducible over F2, exponents 455 38 0
+irreducible over F2, exponents 473 200 0
+r =  7: 15 sums,   10 formulas,    50 inner vertices, b =   101: see ../collisions
+A rho 8039/200 100001/100000
+r b lambda stages 7 101 30 17
+groups, public bits per group 90673 3102720
+q, initial seed bits, transcript bits 281332930560 2110 281375820999
+Alice, Bob, total nodes 769480266179 489143920452 1258624186631
+size at one more group 1258637992142
+size powers bracket 2^A.numerator
+S0, S1 2236942757123/500000000000 2030761524729/250000000000000
+S, S-plus 1258651322713 1260936603078
+exact threshold check passed
+upper bound on total advantage in units of 2^-60 1042224
+cut row, number of intervals 6 7
+ceiling of 10^9 Theta_0/q 1681713
+floor of 10^9 Xi_K1/q 82174526
+floor of 10^9 min y_0/q 4740791719
+ceiling of 10^9 required y_0/q bound 4740791594
+All checks passed.
