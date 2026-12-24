@@ -1,0 +1,2 @@
+Oriented gate cases checked: 62
+Subprobabilities, single-edge limits, product limits and logarithms passed.
