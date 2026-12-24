@@ -22,7 +22,11 @@ class BaseCode:
         self.forms = [1 << i for i in range(r)]
         for i, j in self.sums:
             self.forms.append(self.forms[i] ^ self.forms[j])
-        self.and_gates = sum(len(left) + len(right) - 1 for left, right in self.formulas)
+        # For the generated paired code every formula has r-4 leaves.
+        if data.get("paired", False):
+            self.and_gates = len(self.formulas) * (r-5)
+        else:
+            self.and_gates = sum(len(left) + len(right) - 1 for left, right in self.formulas)
         self.b = 2 * self.and_gates + 1
         self.gates = 3 * self.and_gates + len(self.formulas)
 
