@@ -1,13 +1,20 @@
-# Starting submission: note 000088 at size 2^43
+# Supporting results and computations
 
-This is the proof of Theorem 7.4 of crypto note 000088, "Unconditional Key Agreement at a Concrete Size" (https://github.com/anthropics/crypto-notes/tree/main/notes/000088-unconditional-key-agreement-concrete), specialised to n = 2^43, where the gap is 1.070 at advantage 2^-40.
+This is an amended proof based on note 000088. The original five cuts and historical examples are retained. Sections 13 and 16--18 below include a sixth cut. The statements and proofs for the cut and the security criterion include that row directly. Section 14's historical range applications use only the first five rows. The application in certificate.md uses the criterion in Section 13 at a single size.
 
-How the claims map to the paper:
+### File locations for the computations
 
-- **Claim 0** (protocol, correctness, size at most 2^43): the protocol is Construction 8.6 (Section 8) with the parameter set of Table 5 for the range containing 2^43, taken from `code/protocol/data/ranges.json` and `code/protocol/data/blocks.json`, and the largest number of groups Gamma whose size (formula (9.1), Lemma 9.1) is at most 2^43. Correctness is Lemma 8.7. The size count is Lemma 9.1; `code/protocol/parameters.py` implements formula (9.1) and `code/protocol/test_circuit.py` checks it against generated toy circuits.
-- **Claim 1** (gap 107/100 at size bound 2^43): Theorem 7.4 with the pair (n_0, rho) = (2^43, 1.070), whose proof is Proposition 14.1 together with Theorem 13.4, which rests on Sections 10 to 13 and the two tools of Part IV (Lemma 12.1, Sections 15 to 19). Definition 7.3 of the paper is the security definition of this challenge's rules, with advantage 2^-40 for both prediction and distinguishing.
+The directory containing check_ranges.py is submission/code/protocol. Its parent is submission/code. The program reads constants.json directly from the monotone subdirectory of that parent, namely submission/code/monotone/constants.json. The protocol tables are in submission/code/protocol/data. All lookups use the source file location independently of the current working directory.
 
-The four finite computations of the proof are in `code/` with their expected outputs: `code/protocol` (parameter validity, sizes and the security criterion, Proposition 14.1), `code/collisions` (the entropy loss of the r = 8 code, Lemma 10.4), `code/subfunctions` (the last case of Lemma 15.8) and `code/monotone` (the constants c and Lambda of Theorem 13.1). See `code/README.md`.
+### Integer arithmetic in the random-cut certificate
+
+The attached version of `code/monotone/convolution.h` makes the products in Shoup reduction explicitly 64-bit. Let B = 2^32, 0 <= x < B, 0 <= a < p < 2^30, w = floor(Ba/p) and t = floor(xw/B). Then
+
+    0 <= xa/p - t = (x/B)(Ba/p - w) + (xw/B - t) < 2.
+
+Thus 0 <= xa - tp < 2p < B. The two products in the difference fit in 62 bits and the quotient computation uses xw < B^2. The difference fits in an unsigned 32-bit word before the final conditional subtraction. This covers arbitrary limbs in put_plane as well as the smaller butterfly arguments. It also proves equality with the original unsigned low-word calculation for every input. The resulting transform and expected outputs are unchanged.
+
+In square_planes, the remaining low-word operations compute modulo B by design. For the odd prime p, updating r to r(2-rp) squares the error 1-rp, so the loop reaches rp = 1 modulo B. With x < p, the low word m of x^2 r makes the low words of mp and x^2 equal. Hence the difference of their high words equals (x^2-mp)/B exactly. Adding p puts this in [0,2p), and reduction gives x^2/B modulo p. The final scale cancels this factor and the lengths of all unnormalized inverse transforms. The three increasing prime moduli give the mixed-radix digits x0, x1 and x2 of the nonnegative entry by successive subtraction and modular division. The checked product bound makes that representation unique. Returning x1 + p1 x2 rounds the entry divided by p0 down, as required.
 
 The complete paper source follows, in reading order (Parts I to IV and references).
 
@@ -1168,7 +1175,7 @@ The cut is described by random signs.
 Edges as well as vertices receive signs, with each half-edge taking the sign of its edge. A vertex is \emph{bichromatic} if its three half-edges do not all have the same sign. The \emph{four signs at} a vertex are the sign of the vertex and those of its half-edges.
 
 \begin{theorem}\label{unconditional-key-agreement-concrete:thm:monotone}
-Let $c$ and $\Lambda$ be as in a row of Table~\ref{unconditional-key-agreement-concrete:tab:rules}. For every cubic multigraph $G=(V,E)$ there are random signs $(x,m)\in\signs^E\times\signs^V$ with the following properties.
+Let $c$ and $\Lambda$ be as in any of the six rows of Table~\ref{unconditional-key-agreement-concrete:tab:rules}. For every cubic multigraph $G=(V,E)$ there are random signs $(x,m)\in\signs^E\times\signs^V$ with the following properties.
 \begin{enumerate}[label=\textup{(\alph*)}]
 \item The pairs $(x,m)$ and $(-x,-m)$ have the same distribution.
 \item Each vertex $v$ is bichromatic with probability at most $c$. Two given half-edges at $v$ have different signs with probability at most $2c/3$, and the sign of a given half-edge at $v$ differs from $m_v$ with probability at most $c/3$.
@@ -1192,6 +1199,7 @@ row & \multicolumn{1}{c}{$c$} & \multicolumn{1}{c}{$\Lambda$} && $R$ & $b_1$ & $
 3 & $0.12515$ & $3.32\cdot10^{11}$ && $12$ & $1.396951$ & $0.489934$ & $0.05$\\
 4 & $0.12418$ & $5.59\cdot10^{13}$ && $14$ & $1.400464$ & $0.491816$ & $0.05$\\
 5 & $0.12296$ & $1.04\cdot10^{18}$ && $16$ & $1.404468$ & $0.494036$ & $0.05$\\
+6 & $0.131337$ & $7220549$ && $7$ & $1.376$ & $0.478$ & $0.055$\\
 \bottomrule
 \end{tabular}
 \caption{The constants of Theorem~\ref{unconditional-key-agreement-concrete:thm:monotone}, and the parameters of its proof.}\label{unconditional-key-agreement-concrete:tab:rules}
@@ -1200,7 +1208,7 @@ row & \multicolumn{1}{c}{$c$} & \multicolumn{1}{c}{$\Lambda$} && $R$ & $b_1$ & $
 The proof spans Sections~\ref{unconditional-key-agreement-concrete:sec:field} to~\ref{unconditional-key-agreement-concrete:sec:monotone-rule}.
 
 \subsection{The coloring}
-Recall from Definition~\ref{unconditional-key-agreement-concrete:def:surplus} that $P_j$ consists of the first $\tau_j$ gates, and that we are looking for a lower bound on $h_j=(1-\delta_j)|I_j|-|X_j|-\varphi|L_j|$. Fix valid parameters with $\delta^*=\max_j\delta_j\le1/20$, integers $S^+>S>q'$, and a row $(c,\Lambda)$ of Table~\ref{unconditional-key-agreement-concrete:tab:rules}. These always satisfy $K\ge2$ and $c\le0.13$. We apply Lemma~\ref{unconditional-key-agreement-concrete:lem:reduce} to the adversary's circuit graph of size $S$, taking $s=S^+-S$. In the first case of that lemma, where the adversary's function depends on some of its inputs only through a shorter string, we replace the circuit by a much larger one. The new circuit computes this string first and is cut at that point.
+Recall from Definition~\ref{unconditional-key-agreement-concrete:def:surplus} that $P_j$ consists of the first $\tau_j$ gates, and that we are looking for a lower bound on $h_j=(1-\delta_j)|I_j|-|X_j|-\varphi|L_j|$. Fix valid parameters with $\delta^*=\max_j\delta_j\le1/20$, integers $S^+>S>q'$, and a row $(c,\Lambda)$ of Table~\ref{unconditional-key-agreement-concrete:tab:rules}. We have $K\ge2$ and $0<c\le0.134$. In the coloring proposition and the criterion require also $4c<\log S$. We apply Lemma~\ref{unconditional-key-agreement-concrete:lem:reduce} to the adversary's circuit graph of size $S$, taking $s=S^+-S$. In the first case of that lemma, where the adversary's function depends on some of its inputs only through a shorter string, we replace the circuit by a much larger one. The new circuit computes this string first and is cut at that point.
 
 \begin{lemma}\label{unconditional-key-agreement-concrete:lem:few-subfunctions}
 Let $A(\omega,\msgs,\mathbf k)$ satisfy Lemma~\ref{unconditional-key-agreement-concrete:lem:reduce}\textup{(i)} with $s\le q/10$. If the right-hand side of~\eqref{unconditional-key-agreement-concrete:eq:surplus} is at most $q/2$ for $j<K$ and at most $(1-4\delta_K)s$ for $j=K$, then $A$ satisfies the conclusion of Theorem~\ref{unconditional-key-agreement-concrete:thm:chain}.
@@ -1222,7 +1230,7 @@ Fix reals $0=\vartheta_0<\vartheta_1<\dots<\vartheta_Q$, where $Q\ge1$, and $0<\
 For given times, let $u_j$ be the number of inputs that no gate in $P_j$ reads.
 
 \begin{proposition}\label{unconditional-key-agreement-concrete:prop:colour-monotone}
-Consider a circuit graph of size $S$ that satisfies Lemma~\ref{unconditional-key-agreement-concrete:lem:reduce}\textup{(ii)} with $s=S^+-S$, and $Q$ choices of the times. There are a coloring and an index $k$ such that, for the $k$-th choice and $1\le j\le K$,
+For any of the six rows with $4c<\log S$, consider a circuit graph of size $S$ that satisfies Lemma~\ref{unconditional-key-agreement-concrete:lem:reduce}\textup{(ii)} with $s=S^+-S$, and $Q$ choices of the times. There are a coloring and an index $k$ such that, for the $k$-th choice and $1\le j\le K$,
 \begin{multline*}
 2h_j\ge(1-\delta_j)(q'+u_{j+1})-13\alpha_ju_{j+1}-2c(S^+-q'+u_K)\\
 +\gamma_j(S^+-\tau_j-u_j+u_K)-\varphi_j(\tau_j-\tau_{j-1})-\Theta_{j,k}.
@@ -1306,7 +1314,7 @@ where the sum is over all $j$, both signs $\varsigma$ and the $Q$ choices of the
 \[
 2h_j\ge(1-\delta_j)(q'+u_{j+1})-13\alpha_ju_{j+1}-cN+\gamma_jn/2-\varphi_j(\tau_j-\tau_{j-1})-\Theta_{j,k}+\log S ,
 \]
-and it remains to apply~\eqref{unconditional-key-agreement-concrete:eq:late-monotone}, since $0<\gamma_j<1$ and $4c<\log S$.
+and it remains to apply~\eqref{unconditional-key-agreement-concrete:eq:late-monotone}, since $0<\gamma_j<1$ and $4c<\log S$. In detail, $\alpha_j\in(0,c/6]$ gives $0<\gamma_j<2c<1$. Substituting $N=2(S^+-q'+u_K+1)$ and the lower bound for $n$ loses $2c+\gamma_j\log S/2$ beyond the terms in the proposition, covered by $\log S$. The decrease with $S^+$ used at the start follows from $\gamma_j-2c<0$. All probability estimates here use the conclusions of the cut theorem with the same pair $(c,\Lambda)$ throughout.
 \end{proof}
 
 \subsection{Choosing the times}
@@ -1318,7 +1326,12 @@ Define the numbers
 Roughly speaking, they are positive for $S$ somewhat less than $(1+1/(2c))q$, and then Proposition~\ref{unconditional-key-agreement-concrete:prop:colour-monotone} allows about $\Xi_{K,k}/\varphi$ gates in the last interval. Each earlier interval can be longer than the next by a factor of about $1+2c$, and at this rate of growth $O(\log(q/\Xi_{K,k}))$ stages suffice. The theorem that follows takes $\varepsilon$ and $\varepsilon^{\mathrm{id}}$ from~\eqref{unconditional-key-agreement-concrete:eq:advantage} and~\eqref{unconditional-key-agreement-concrete:eq:eps-id}. In its statement, $E_j$ is a bound on the entropy that stage $j$ needs, and $y_j$ is roughly the number of gates after time $\tau_j$.
 
 \begin{theorem}[security criterion]\label{unconditional-key-agreement-concrete:thm:criterion-monotone}
-Let the parameters, $S$, $S^+$, $c$, $\Lambda$ and the $\vartheta_k$, $\alpha_j$ and $\beta_j$ be as above, so that $\delta_j\le1/20$, $S>q'$ and $0<\alpha_j\le c/6$, and let $E_1,\dots,E_K$ satisfy
+Let the parameters, $S$, $S^+$, $c$, $\Lambda$ and the $\vartheta_k$, $\alpha_j$ and $\beta_j$ be as above, so that $\delta_j\le1/20$, $S>q'$, $4c<\log S$ and $0<\alpha_j\le c/6$. Require at each stage
+\[
+0<\gamma_j\le0.26\varphi_j\le0.2,\qquad
+\delta_j+13\alpha_j+2c-\gamma_j\le1/2 .
+\]
+Let $E_1,\dots,E_K$ satisfy
 \begin{equation}\label{unconditional-key-agreement-concrete:eq:entropy-monotone}
 H_j+\ell_0+52+\Delta_j+s_{j+1}+\frac{\delta_jq}2\le E_j\le\frac q2,\qquad\frac{E_K-\delta_Kq/2}{1-4\delta_K}\le S^+-S\le\frac q{10}.
 \end{equation}
@@ -1333,6 +1346,13 @@ Suppose that for $1\le k\le Q$ there are reals $0=y_{K+1}=y_K\le y_{K-1}\le\dots
 \end{theorem}
 
 \begin{proof}
+For rows 1 through 5 the coefficient hypotheses are automatic. Indeed $4c/3\le0.26(2/3)$, $0.26(2/3+9c/24)\le0.2$, and
+\[
+\delta_j+13\alpha_j+2c-\gamma_j
+=\delta_j+2c/3+67\alpha_j/4\le1/20+2(0.13)/3+67(0.13)/24<1/2 .
+\]
+For row 6 these are hypotheses tested directly, with no appeal to $c\le0.13$.
+
 We show that every function that is computable on a circuit graph of size $S$ satisfies the conclusion of Theorem~\ref{unconditional-key-agreement-concrete:thm:chain}. By Lemmas~\ref{unconditional-key-agreement-concrete:lem:reduce} and~\ref{unconditional-key-agreement-concrete:lem:few-subfunctions} we may assume that Proposition~\ref{unconditional-key-agreement-concrete:prop:colour-monotone} applies. For each $k$ define $n_j=S-\tau_j$ by downward induction: $n_{K+1}=n_K=0$ and
 \[
 n_{j-1}=\min\bigl(S,\ \max(n_j,\lceil y_{j-1}-0.26u_j\rceil)\bigr)\qquad(j=K,\dots,1).
@@ -1341,13 +1361,14 @@ This is possible because $u_j$ is determined by $n_j$, and the condition on $y_0
 \begin{equation}\label{unconditional-key-agreement-concrete:eq:surplus-times}
 2h_j+\delta_jq\ge\Xi_{j,k}+\log S+2+\gamma_j(n_j-u_j)+u_{j+1}/2-\varphi_j(n_{j-1}-n_j).
 \end{equation}
-We have $0<\gamma_j\le0.26\varphi_j\le0.2$, and we distinguish two cases.
+Indeed the terms in $q'$ give at least the corresponding terms in $q$, and $(\gamma_j-2c)u_K$ is at least $(\gamma_j-2c)u_{j+1}$. This leaves at least $(1-\delta_j-13\alpha_j-2c+\gamma_j)u_{j+1}\ge u_{j+1}/2$. We use $0<\gamma_j\le0.26\varphi_j\le0.2$ in two cases.
 \begin{itemize}
-\item Suppose that $n_{j-1}>n_j$. Then $n_j<S$, so $n_j\ge y_j-0.26u_{j+1}$, and $n_{j-1}<y_{j-1}-0.26u_j+1$. The right-hand side of~\eqref{unconditional-key-agreement-concrete:eq:surplus-times} is therefore at least $\Xi_{j,k}+\gamma_jy_j-\varphi_j(y_{j-1}-y_j)\ge2E_j$.
+\item Suppose that $n_{j-1}>n_j$. Then $n_j<S$, so $n_j\ge y_j-0.26u_{j+1}$, and $n_{j-1}<y_{j-1}-0.26u_j+1$. Substitution leaves nonnegative residuals $(0.26\varphi_j-\gamma_j)u_j$, $(1/2-0.26(\gamma_j+\varphi_j))u_{j+1}$ and $\log S+2-\varphi_j$. The second coefficient is at least $0.5-0.26(0.2)-0.2$. The right-hand side of~\eqref{unconditional-key-agreement-concrete:eq:surplus-times} is therefore at least $\Xi_{j,k}+\gamma_jy_j-\varphi_j(y_{j-1}-y_j)\ge2E_j$.
 \item Suppose that $n_{j-1}=n_j$. There are $2(n_j-n_{j+1})$ edges into the gates of $P_{j+1}\setminus P_j$, and each of these gates that is not a sink of $P_{j+1}$ is the tail of one of them. So $u_j-u_{j+1}\le n_j-n_{j+1}+\log S+1$, and the right-hand side of~\eqref{unconditional-key-agreement-concrete:eq:surplus-times} is at least
 \[
 \Xi_{j,k}+\gamma_jn_{j+1}+0.3u_{j+1}\ge\Xi_{j,k}+\gamma_j\min(y_{j+1},S)\ge2E_j .
 \]
+Here $\log S+2$ absorbs $\gamma_j(\log S+1)$ and $1/2-\gamma_j\ge0.3$. For $j<K$ the recursion gives $n_{j+1}\ge\min(y_{j+1},S)-0.26u_{j+2}\ge\min(y_{j+1},S)-0.26u_{j+1}$. For $j=K$ both $n_{K+1}$ and $y_{K+1}$ vanish.
 \end{itemize}
 Thus~\eqref{unconditional-key-agreement-concrete:eq:surplus} holds, and the first claim of (a) follows from Lemma~\ref{unconditional-key-agreement-concrete:lem:normal}. For the second, let $A(\omega,\msgs)$ be a guess for the $i$-th bit of $\sigma_K$. The function $\ind{A(\omega,\msgs)=\mathbf{k}_i}$ is computable on every circuit graph on which $A$ is, and it equals $1$ with probability $1/2$ for uniform $\mathbf{k}$. Part~(b) follows from (a) and Lemma~\ref{unconditional-key-agreement-concrete:lem:uniform}.
 \end{proof}
@@ -1786,9 +1807,9 @@ We come now to the proof of Theorem~\ref{unconditional-key-agreement-concrete:th
 Any edge of a multigraph, even a loop, has two orientations, called \emph{arcs}. A \emph{walk} is a sequence of consecutive arcs, and it is \emph{non-backtracking} if it never leaves a vertex through the half-edge that just brought it there.
 A \emph{covering map} $\widetilde G\to G$ maps vertices onto vertices and half-edges to half-edges, maps the two halves of an edge to the two halves of an edge, and maps the half-edges at each vertex bijectively to those at its image. The preimages of a vertex or edge are its \emph{lifts}. Every connected cubic multigraph $G$ has a \emph{universal} covering map $\pi\colon\Tree\to G$. Its \emph{deck transformations}, the automorphisms $\gamma$ of $\Tree$ with $\pi\gamma=\pi$, act transitively on the lifts of each vertex and of each edge.
 
-The signs in the proof of Theorem~\ref{unconditional-key-agreement-concrete:thm:monotone} are non-decreasing functions of a standard Gaussian vector $z$ that has three coordinates for each vertex and one for each edge. At a given vertex, the signs depend on the coordinates within distance $r=34$, $40$, $55$, $63$ or $76$, according to the row. (This is the radius of the rule. Its depth, defined below, is the smaller number $R$ in the table.) With the standard bounds for read-$k$ families~\cite{Fin92,GLSS15}, the constant in (c) would be $\Lambda=3\cdot2^r$, larger by a factor between $2\cdot10^3$ and $5\cdot10^5$.
+The signs in the proof of Theorem~\ref{unconditional-key-agreement-concrete:thm:monotone} are non-decreasing functions of a standard Gaussian vector $z$ that has three coordinates for each vertex and one for each edge. A bound on the radius is $R+1+\max\{d:k_d\ne0\}$, by the two successive neighborhoods in the rule and the finite field sum below.
 
-We deduce~(c) from a property that we prove in Lemma~\ref{unconditional-key-agreement-concrete:lem:shifts} and state here informally: if a non-negative vector is subtracted from $z$, then the effect on the signs at a typical vertex can be undone by adding a much shorter vector. We fix a row of the table and may assume that $G$ is connected. The Euclidean norm of a vector is written $|\cdot|$.
+We deduce~(c) from a property that we prove in Lemma~\ref{unconditional-key-agreement-concrete:lem:shifts} and state here informally: if a non-negative vector is subtracted from $z$, then the effect on the signs at a typical vertex can be undone by adding a much shorter vector. We fix a row of the table and may assume that $G$ is connected. The Euclidean norm of a vector is written $|\cdot|$. For disconnected graphs use independent copies component by component. The symmetry and local bounds hold on each component, the exponential moments multiply, and the component variances add. Throughout, each loop contributes two distinct half-edges, and parallel edges keep distinct identities. A lift of a rooted vertex can be constructed as the tree of non-backtracking walks starting there, joining each walk to its one-step extensions. A walk of positive length has one parent and exactly two extensions, since only the immediate reversal of the arriving half-edge is forbidden. This proves the covering property even at a loop. Re-rooting at any other lift of the same vertex gives a covering automorphism by the unique lifting of walks. For an edge choose the same half-edge at its two proposed lifts to get transitivity on edge lifts as well.
 
 \subsection{Rules and fields}\label{unconditional-key-agreement-concrete:sec:monotone-labels}
 
@@ -1799,7 +1820,7 @@ A \emph{monotone rule of depth $R$} gives each edge $e$ of $\Tree$ a sign, as a 
 Ties are broken using the $Z_e$, which are standard Gaussians, independent of each other and of the field. Let $Y$ be the field of Section~\ref{unconditional-key-agreement-concrete:sec:field} with the parameters in Table~\ref{unconditional-key-agreement-concrete:tab:rules}. The proposition below is proved in Section~\ref{unconditional-key-agreement-concrete:sec:monotone-rule}.
 
 \begin{proposition}\label{unconditional-key-agreement-concrete:prop:monotone-rule}
-For each row of Table~\ref{unconditional-key-agreement-concrete:tab:rules} there is a monotone rule of depth $R$ under which, for the field $Y$, a vertex is bichromatic with probability at most $c-10^{-6}$.
+For each of the six rows of Table~\ref{unconditional-key-agreement-concrete:tab:rules} there is a monotone rule of depth $R$ under which, for the field $Y$, a vertex is bichromatic with probability at most $c-10^{-6}$.
 \end{proposition}
 
 We apply this rule to another field, which is very close to the original in distribution on balls of radius $R+1$ but whose value at each vertex depends on finitely many variables. For vectors $k_d=(k_{d,1},k_{d,2},k_{d,3})$ and independent standard Gaussian vectors $Z_w\in\R^3$ at the vertices of $\Tree$, the new field is the moving average
@@ -1813,7 +1834,7 @@ S_0=1,\qquad S_1=\mu,\qquad S_2=\mu^2-3,\qquad S_{d+1}=\mu S_d-2S_{d-1}\quad(d\g
 If $A$ is the adjacency operator of $\Tree$, then $S_d(A)$ sums a function over the spheres of radius $d$. Conditions (b) to~(d) of the lemma we now state are used in Steps~2 and~3 of the proof of Lemma~\ref{unconditional-key-agreement-concrete:lem:shifts}.
 
 \begin{lemma}\label{unconditional-key-agreement-concrete:lem:coefficients}
-There are vectors $k_d\in\R^3$, all zero for $d\ge60$, and positive numbers $\alpha$, $\beta$, $p_0,\dots,p_{R+1}$ and $t_0,\dots,t_{R+1}$ with the following properties.
+For each of the six rows there are vectors $k_d\in\R^3$, all zero for $d\ge60$, and positive numbers $\alpha$, $\beta$, $p_0,\dots,p_{R+1}$ and $t_0,\dots,t_{R+1}$ with the following properties.
 \begin{enumerate}[label=\textup{(\alph*)}]
 \item At each distance $d\le2R+2$ the covariances of $Y$ and of $Y'$ differ by at most $10^{-14}$.
 \item $p_ip_j(t_0+\dots+t_l)\le\rho'_{i+j-2l}$ for $i,j\le R+1$ and $0\le l\le\min(i,j)$.
@@ -1826,10 +1847,10 @@ Q(s,s')=\frac{s^2}{3p_0^2t_0}+\sum_{d=1}^{R+1}\frac{2^{d-1}}{t_d}\Bigl(\frac{s'}
 \end{lemma}
 
 \begin{proof}
-The program \texttt{code/monotone/check\_kernels.py} verifies this for stored values, in rational arithmetic. In (c) we may assume that $s'\le s=1$. For (c) and~(d) the program divides the range of the variable into intervals on which the difference of the two sides is a polynomial with positive coefficients in the Bernstein basis.
+The program \texttt{code/monotone/check\_kernels.py} verifies this for stored values, in rational arithmetic. In (c) we may assume that $s'\le s=1$. For (c) and~(d) the program divides the range of the variable into intervals on which the difference of the two sides is a polynomial with positive coefficients in the Bernstein basis. For row 6 the vectors and scalars are the sixth record in \texttt{kernels.json}. The covariance recurrence uses $b_1=1.376$, $b_2=0.478$ and $\sigma=0.055$, satisfying $0<2b_2<1$, $0<b_1<1+b_2$ and $\sigma>0$. The checks run through distance 16 in (a) and all ancestor depths through 8 in (b). The right hand side used in (d) is $7220549$.
 \end{proof}
 
-Let $C$ and $C'$ be the covariance matrices of $Y$ and $Y'$ on a ball of radius $R+1$. Because the ball has fewer than $2\cdot10^8\sigma^2$ vertices and the eigenvalues of $C$ are at least $\sigma^2$, the Frobenius norm of $C^{-1/2}C'C^{-1/2}-\mathrm{Id}$ is at most $2\cdot10^{-6}$. In particular, $C'$ is invertible, so $Y'$ has a density on the ball. The Kullback--Leibler divergence of the two Gaussian vectors is at most half the square of this norm. It follows by Pinsker's inequality that their statistical distance is at most $10^{-6}$. Hence, for the field $Y'$, a vertex of $\Tree$ is bichromatic with probability at most $c$. By symmetry, each of its edges is in the minority with probability at most $c/3$. We conclude that Theorem~\ref{unconditional-key-agreement-concrete:thm:monotone}(b) holds on $\Tree$.
+Let $C$ and $C'$ be the covariance matrices of $Y$ and $Y'$ on a ball of radius $R+1$. The ball has $3\cdot2^{R+1}-2$ vertices, in particular 766 for row 6. Because this is fewer than $2\cdot10^8\sigma^2$ vertices and the eigenvalues of $C$ are at least $\sigma^2$, the Frobenius norm of $C^{-1/2}C'C^{-1/2}-\mathrm{Id}$ is at most $2\cdot10^{-6}$. In particular, $C'$ is invertible, so $Y'$ has a density on the ball. The Kullback--Leibler divergence of the two Gaussian vectors is at most half the square of this norm. It follows by Pinsker's inequality that their statistical distance is at most $10^{-6}$. Hence, for the field $Y'$, a vertex of $\Tree$ is bichromatic with probability at most $c$. By symmetry, each of its edges is in the minority with probability at most $c/3$. Two fixed incident edges disagree only if one of them is in the minority, giving $2c/3$. We conclude that Theorem~\ref{unconditional-key-agreement-concrete:thm:monotone}(b) holds on $\Tree$.
 
 \subsection{Transfer by Gaussian symmetrization}
 
@@ -1839,7 +1860,7 @@ We regard $\Tree$ as the universal cover of $G$. Let $\xi$ be the family of all 
 \]
 where $\Phi^{-1}(0)=-\infty$ and $\Phi^{-1}(1)=\infty$. Here $z\in\R^n$ is a standard Gaussian vector, and $\E_{\xi_i}$ is the expectation over $\xi_i$ with all other variables fixed. Thus step $i$ replaces a whole block by the single variable $z_i$. Each step is a Gaussian (Ehrhard) symmetrization~\cite{Ehr83} and preserves the expectation, pointwise inequalities between functions, and the property that $2\psi-1$ is odd almost everywhere. Induction shows that $\psi^*$ is non-decreasing in~$z$.
 
-Given an edge $e$ of $G$, let $x_e=2\psi^*(z)-1$, where $\psi$ indicates that the rule assigns the sign $+1$ to a lift of $e$. Define $m_v$ in the same way from a lift of the vertex $v$. The result is independent of the choice of lift. Indeed, the functions $\psi$ of two lifts differ by a deck transformation, which permutes the variables within each block and so preserves the distribution of each block. By induction the functions $\psi_i$ differ only by this permutation of the remaining blocks, and for $i=n$ none remain. Part~(a) of Theorem~\ref{unconditional-key-agreement-concrete:thm:monotone} follows from oddness. We obtain part~(b) by taking all lifts at one lift of $v$ and noting that, for two or three functions $\psi$, all $\psi^*$ lie between $(\min\psi)^*$ and $(\max\psi)^*$, and that consequently the probability that they are not all equal does not increase. The sign $m_v$ need no longer be the majority of the signs of the half-edges at $v$.
+Given an edge $e$ of $G$, let $x_e=2\psi^*(z)-1$, where $\psi$ indicates that the rule assigns the sign $+1$ to a lift of $e$. Define $m_v$ in the same way from a lift of the vertex $v$. The result is independent of the choice of lift. Indeed, the functions $\psi$ of two lifts differ by a deck transformation, which permutes the variables within each block and so preserves the distribution of each block. By induction the functions $\psi_i$ differ only by this permutation of the remaining blocks, and for $i=n$ none remain. Part~(a) of Theorem~\ref{unconditional-key-agreement-concrete:thm:monotone} follows from oddness. We obtain part~(b) by taking all lifts at one lift of $v$ and noting that, for two or three functions $\psi$, all $\psi^*$ lie between $(\min\psi)^*$ and $(\max\psi)^*$, and that consequently the probability that they are not all equal does not increase. The sign $m_v$ need no longer be the majority of the signs of the half-edges at $v$. To see explicitly why this causes no loss, the range of any selected list of symmetrized indicators is bounded by the difference of the symmetrizations of the maximum and minimum. Its expectation is thus at most the probability of a disagreement of the original list. Use the three incident signs, any two incident signs, and a single incident sign together with the original majority in turn. Even when two lifts project to one loop, both symmetrized signs are the same random variable, and the same inequality holds.
 
 In the lemma below, which transfers shifts of $\xi$ to shifts of $z$, the vectors $h$ and $\delta$ are indexed like $\xi$ and have blocks $h_i$ and $\delta_i$.
 
@@ -1874,11 +1895,11 @@ Let $\zeta_w\ge0$ be the sum of $p_{d(w')}\lambda_{w'}$ over the vertices $w'$ i
 \]
 By the Cauchy--Schwarz inequality, $|h|^2\le\sum_{w\in B}(\eta_w)_+^2/t_{d(w)}$.
 
-\step{3}{the sum over $v$} Each arc of $G$ is the last arc of exactly $2^{d-1}$ non-backtracking walks of length $d\ge1$, and three arcs leave each vertex. So the bounds of Step~2, for all $v\in V$, add up to the sum of $Q(y_w,y_{w'})$ over all arcs $(w,w')$ of $G$. By Lemma~\ref{unconditional-key-agreement-concrete:lem:coefficients}(c) this is at most $\ip y{H(A)y}$. In an orthonormal basis of eigenvectors of $A$, the Cauchy--Schwarz inequality and Lemma~\ref{unconditional-key-agreement-concrete:lem:coefficients}(d) give
+\step{3}{the sum over $v$} Each arc of $G$ is the last arc of exactly $2^{d-1}$ non-backtracking walks of length $d\ge1$, and three arcs leave each vertex. This counts walks with their full incidence sequences. Going backwards at each step has two choices also at loops and multiple edges. The matrix $A$ counts loops twice on its diagonal, so it is symmetric of row sum three and its spectrum lies in $[-3,3]$. The sphere polynomial identity holds on lifted functions by counting walks with multiplicities. So the bounds of Step~2, for all $v\in V$, add up to the sum of $Q(y_w,y_{w'})$ over all arcs $(w,w')$ of $G$. By Lemma~\ref{unconditional-key-agreement-concrete:lem:coefficients}(c) this is at most $\ip y{H(A)y}$. In an orthonormal basis of eigenvectors of $A$, the Cauchy--Schwarz inequality and Lemma~\ref{unconditional-key-agreement-concrete:lem:coefficients}(d) give
 \[
 \ip y{H(A)y}\le\Lambda\bigl(|u^1|^2+|u^2|^2+|u^3|^2\bigr).
 \]
-Finally, the terms $|h'|^2$ add up to $2|u^E|^2\le\Lambda|u^E|^2$.
+Finally, the terms $|h'|^2$ add up to $2|u^E|^2\le\Lambda|u^E|^2$. This counts the two incidences of each edge and uses $\Lambda\ge2$ for each row, including row 6.
 \end{proof}
 
 \subsection{Concentration by the heat flow}
@@ -1902,14 +1923,14 @@ By Hoeffding's lemma~\cite{Hoe63}, the right-hand side of~\eqref{unconditional-k
 
 
 %% ---- rules.tex ----
-\section{The five monotone rules}\label{unconditional-key-agreement-concrete:sec:monotone-rule}
+\section{The six monotone rules}\label{unconditional-key-agreement-concrete:sec:monotone-rule}
 The proof of Proposition~\ref{unconditional-key-agreement-concrete:prop:monotone-rule} goes as follows. Where the field is far from zero, its sign decides. Elsewhere the vertices pass messages for $R$ rounds, so that a vertex near the boundary can follow its neighbors. In successive rounds they apply different functions, all found by numerical optimization. Then we take the rounds one at a time and compute the distribution of the messages.
 
 \subsection{The rules}
 
-For the five rows of Table~\ref{unconditional-key-agreement-concrete:tab:rules}, in order, define a threshold $\theta$ and the step $h$ of the Riemann sums below by
+For the six rows of Table~\ref{unconditional-key-agreement-concrete:tab:rules}, in order, define a threshold $\theta$ and the step $h$ of the Riemann sums below by
 \[
-\theta=0.95,\ 0.95,\ 0.95,\ 0.9,\ 0.9\qquad\text{and}\qquad1/h=44,\ 42,\ 47,\ 52,\ 60 .
+\theta=0.95,\ 0.95,\ 0.95,\ 0.9,\ 0.9,\ 1.03\qquad\text{and}\qquad1/h=44,\ 42,\ 47,\ 52,\ 60,\ 33 .
 \]
 Given a field $Y$, the \emph{type} $\tau_v$ of a vertex $v$ is the odd integer $2\lfloor40Y_v/\theta\rfloor+1$, truncated to $[-81,81]$. The types $\pm81$ are \emph{extreme}. A rule is specified by integer-valued functions $\Psi_0,\dots,\Psi_R$ of a type $\tau$ and an even integer $s\in[-126,126]$. These functions must have the properties listed below.
 \begin{itemize}
@@ -1917,7 +1938,7 @@ Given a field $Y$, the \emph{type} $\tau_v$ of a vertex $v$ is the odd integer $
 \item The values of $\Psi_t$ for $t<R$ are odd integers in $[-63,63]$.
 \item If $\tau$ is not extreme, then $\Psi_R(\tau,s)=\Psi_R(\tau,0)+s$ and $|\Psi_R(\tau,s)|<\Psi_R(81,0)$.
 \end{itemize}
-The programs in \texttt{code/monotone} construct these functions and verify the properties. When $t<R$, the function $\Psi_t$ can be described roughly as a sigmoid applied to a weighted sum of $s$, $\tau$ and $\tau^3$. For a vertex $v$ with neighbors $v_0,v_1,v_2$, the \emph{messages} are defined by
+The programs in \texttt{code/monotone} construct these functions and verify the properties. For row 6 use the sixth record of \texttt{rules.json}, through round 7, with the integer functions defined by \texttt{rules.py}. The tests enumerate all relevant types and sums. The final probability check for this row compares the rational bound with $0.131337-10^{-6}$ directly. When $t<R$, the function $\Psi_t$ can be described roughly as a sigmoid applied to a weighted sum of $s$, $\tau$ and $\tau^3$. For a vertex $v$ with neighbors $v_0,v_1,v_2$, the \emph{messages} are defined by
 \begin{equation}\label{unconditional-key-agreement-concrete:eq:monotone-messages}
 m^{-1}_{v\to v_0}=\Psi_0(\tau_v,0),\qquad m^t_{v\to v_0}=\Psi_t\bigl(\tau_v,\ m^{t-1}_{v_1\to v}+m^{t-1}_{v_2\to v}\bigr)\qquad(0\le t\le R).
 \end{equation}
@@ -1930,7 +1951,7 @@ Since the rule is odd, $v$ is bichromatic with probability $1-2\Pr[\mathcal A]$,
 
 \subsection{The computation}
 
-Let $f$, $\kappa_0$ and $\kappa$ be as in Section~\ref{unconditional-key-agreement-concrete:sec:field}. Given $f$ the types are independent, and we write $q(\tau\mid z)=\Pr[\tau_v=\tau\mid f_v=z]$. All five rows satisfy~\eqref{unconditional-key-agreement-concrete:eq:mk-step}, and by conditioning on the $Z_e$, Lemma~\ref{unconditional-key-agreement-concrete:lem:mk-grid} extends to events that depend on these variables. Put $\hat h=(1-10^{-9})h^2$.
+Let $f$, $\kappa_0$ and $\kappa$ be as in Section~\ref{unconditional-key-agreement-concrete:sec:field}. Given $f$ the types are independent, and we write $q(\tau\mid z)=\Pr[\tau_v=\tau\mid f_v=z]$. All six rows satisfy~\eqref{unconditional-key-agreement-concrete:eq:mk-step}, and by conditioning on the $Z_e$, Lemma~\ref{unconditional-key-agreement-concrete:lem:mk-grid} extends to events that depend on these variables. Put $\hat h=(1-10^{-9})h^2$.
 
 The signs at $v$ depend on the messages that enter $v$ in both of the last two rounds. We therefore let $P_t(m,m'\mid z,z_0)$ be the probability that $m^t_{v\to v_0}=m$ and $m^{t-1}_{v\to v_0}=m'$ when the field is generated from $f_v=z$ and $f_{v_0}=z_0$. It is unchanged when all four arguments are negated. Let $P^*_t(m,m'\mid z)$ be the contribution of the extreme types $\tau_v$. Both $P_0$ and $P^*_t$ are sums of numbers $q(\tau\mid z)$. Given the values of $f$ at $v$ and its neighbors, the type $\tau_v$ and the messages from the three neighbors are independent. So for $1\le t\le R$, Lemma~\ref{unconditional-key-agreement-concrete:lem:mk-grid} gives
 \begin{equation}\label{unconditional-key-agreement-concrete:eq:monotone-update}
@@ -1948,7 +1969,7 @@ two applications of Lemma~\ref{unconditional-key-agreement-concrete:lem:mk-grid}
 \end{equation}
 where the sum is over $z,z_0,z_1,z_2\in h\Z$, the non-extreme types $\tau$ and all $m'_0,m'_1,m'_2$.
 
-All terms in~\eqref{unconditional-key-agreement-concrete:eq:monotone-update} and~\eqref{unconditional-key-agreement-concrete:eq:monotone-final} are non-negative, so any of them may be rounded down or omitted. The program \texttt{code/monotone/check\_rules.py} evaluates the sums in integer arithmetic, from rational lower bounds on the Gaussian densities and on the $q(\tau\mid z)$. For any number $\bar z$, the density $\kappa(z_1,z_2\mid z,z_0)$ is the product of the two factors $\exp(-(z_i-\bar z)^2/(4\sigma_-^2))$ and a function of $z_1+z_2$, $z$ and $z_0$. So the sums over the variables with the indices $1$ and $2$ reduce to convolutions of arrays of integers, which the program computes exactly by number-theoretic transforms modulo three primes. Adding~\eqref{unconditional-key-agreement-concrete:eq:monotone-extreme} and~\eqref{unconditional-key-agreement-concrete:eq:monotone-final} gives $1-2\Pr[\mathcal A]\le c-10^{-6}$ in all five rows, which proves Proposition~\ref{unconditional-key-agreement-concrete:prop:monotone-rule}.\qed
+All terms in~\eqref{unconditional-key-agreement-concrete:eq:monotone-update} and~\eqref{unconditional-key-agreement-concrete:eq:monotone-final} are non-negative, so any of them may be rounded down or omitted. The program \texttt{code/monotone/check\_rules.py} evaluates the sums in integer arithmetic, from rational lower bounds on the Gaussian densities and on the $q(\tau\mid z)$. For any number $\bar z$, the density $\kappa(z_1,z_2\mid z,z_0)$ is the product of the two factors $\exp(-(z_i-\bar z)^2/(4\sigma_-^2))$ and a function of $z_1+z_2$, $z$ and $z_0$. So the sums over the variables with the indices $1$ and $2$ reduce to convolutions of arrays of integers, which the program computes exactly by number-theoretic transforms modulo three primes. Adding~\eqref{unconditional-key-agreement-concrete:eq:monotone-extreme} and~\eqref{unconditional-key-agreement-concrete:eq:monotone-final} gives $1-2\Pr[\mathcal A]\le c-10^{-6}$ in all six rows, which proves Proposition~\ref{unconditional-key-agreement-concrete:prop:monotone-rule}.\qed
 
 
 
