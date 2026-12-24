@@ -36,10 +36,20 @@ static u32 power(u64 x, u64 n, u32 p) {
 static u32 inverse(u64 x, u32 p) { return power(x, p - 2, p); }
 static factor prepare(u64 x, u32 p) { return (factor){x % p, (x % p << 32) / p}; }
 
-/* x mod p for x < 2p, and x w mod p for any x (Shoup's method). */
-static inline u32 reduce(u32 x, u32 p) { return x - p < x ? x - p : x; }
+/* reduce takes 0 <= x < 2p. times allows any uint32_t x, including the
+ * low or high limb in put_plane. Put B = 2^32, a = w.value < p < 2^30.
+ * Then w.quotient = floor(Ba/p), t = floor(x*w.quotient/B), so
+ * 0 <= xa/p - t < x/B + 1 < 2. Thus xa - tp lies in [0,2p),
+ * and subtracting p once if necessary gives the canonical residue.
+ * Both products in the subtraction are evaluated in full width.
+ * x*w.quotient < 2^64, and tp <= xa < 2^62. In the older low-limb
+ * implementation the same difference was taken modulo B; it agrees
+ * exactly because its true value is below 2p < B. */
+static inline u32 reduce(u32 x, u32 p) { return x >= p ? x - p : x; }
 static inline u32 times(u32 x, factor w, u32 p) {
-    return reduce(x * w.value - (u32)((u64)x * w.quotient >> 32) * p, p);
+    const u64 t = ((u64)x * w.quotient) >> 32;
+    const u64 remainder = (u64)x * w.value - t * p;
+    return reduce((u32)remainder, p);
 }
 
 static void prepare_roots(void) {
