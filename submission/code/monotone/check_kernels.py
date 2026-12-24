@@ -82,16 +82,20 @@ def bernstein_positive(b, depth):
 
 def edge_inequality(p, t, alpha, beta):
     """Condition (c). By symmetry and homogeneity it suffices to take s = 1 and 0 <= s' <= 1."""
-    ends = sorted({0, 1} | {min(a / b, b / a) for a, b in zip(p, p[1:])})
+    # All p and t entries are exact Fraction objects parsed from strings.
+    # Construct both interval endpoints explicitly as rationals as well.
+    ends = sorted({Fraction(0), Fraction(1)} |
+                  {min(Fraction(a, b), Fraction(b, a)) for a, b in zip(p, p[1:])})
+    assert all(isinstance(x, Fraction) for x in ends)
     for low, high in zip(ends, ends[1:]):
         # For s' = low + x in this interval, both sides are polynomials in x.
         terms = [(alpha, [1 + low, 1]), (beta, [1 - low, -1])]
         for tail, head in (([1, 0], [low, 1]), ([low, 1], [1, 0])):
-            terms.append((-1 / (3 * p[0] ** 2 * t[0]), tail))
+            terms.append((Fraction(-1, 3 * p[0] ** 2 * t[0]), tail))
             for d in range(1, len(p)):
-                step = combine([(1 / p[d], head), (-1 / p[d - 1], tail)])
+                step = combine([(Fraction(1, p[d]), head), (Fraction(-1, p[d - 1]), tail)])
                 if 2 * step[0] + (high - low) * step[1] > 0:
-                    terms.append((-2 ** (d - 1) / t[d], step))
+                    terms.append((Fraction(-2 ** (d - 1), t[d]), step))
         if not positive(sum_of_squares(terms), high - low):
             return False
     return True

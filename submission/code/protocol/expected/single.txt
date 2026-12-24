@@ -1,0 +1,47 @@
+irreducible over F2, exponents 40 5 4 3 0
+irreducible over F2, exponents 42 5 2 1 0
+irreducible over F2, exponents 44 5 0
+irreducible over F2, exponents 46 1 0
+irreducible over F2, exponents 48 5 3 2 0
+irreducible over F2, exponents 193 15 0
+irreducible over F2, exponents 255 52 0
+irreducible over F2, exponents 439 49 0
+irreducible over F2, exponents 492 7 0
+irreducible over F2, exponents 559 34 0
+irreducible over F2, exponents 574 13 0
+irreducible over F2, exponents 596 273 0
+irreducible over F2, exponents 599 30 0
+irreducible over F2, exponents 607 105 0
+irreducible over F2, exponents 609 31 0
+irreducible over F2, exponents 614 45 0
+irreducible over F2, exponents 615 211 0
+irreducible over F2, exponents 620 9 0
+irreducible over F2, exponents 622 297 0
+irreducible over F2, exponents 625 133 0
+irreducible over F2, exponents 631 307 0
+irreducible over F2, exponents 633 101 0
+irreducible over F2, exponents 639 16 0
+irreducible over F2, exponents 641 11 0
+irreducible over F2, exponents 646 249 0
+irreducible over F2, exponents 647 5 0
+irreducible over F2, exponents 651 14 0
+irreducible over F2, exponents 671 15 0
+irreducible over F2, exponents 676 31 0
+r = 17: 40 sums,  209 formulas,  2762 inner vertices, b =  5525: independent
+A rho 67 1226769/1000000
+r b lambda stages 17 5525 25 52
+groups, public bits per group 31201933 1158676480000
+q, initial seed bits, transcript bits 36152945897635840000 3931 36152946237612105899
+Alice, Bob, total nodes 91864548346039825509 55709403210110332258 147573951556150157767
+size at one more group 147573956285790758205
+size powers bracket 2^A.numerator
+S0, S1 1001518319/200000000 259362001444097/1000000000000000000
+S, S-plus 181039188011490962755 181048564711897073743
+exact threshold check passed
+upper bound on total advantage in units of 2^-60 405797
+cut row, number of intervals 4 1
+ceiling of 10^9 Theta_0/q 665454
+floor of 10^9 Xi_K1/q 3896659
+floor of 10^9 min y_0/q 97686398916
+ceiling of 10^9 required y_0/q bound 5267591596
+All checks passed.
