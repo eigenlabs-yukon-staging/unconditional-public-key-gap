@@ -3,5 +3,5 @@ example 1: 216227 + 209067 nodes, 7136 public, 28 messages (bound 29); 802 succe
 example 2: 216492 + 210845 nodes, 11017 public, 40 messages (bound 41); 1940 successful buckets and 60 non-zero keys in 60 runs
 example 3: 272262 + 271565 nodes, 5487 public, 64 messages (bound 65); 515 successful buckets and 20 non-zero keys in 60 runs
 example 4: 286949 + 279128 nodes, 9765 public, 53 messages (bound 53); 300 successful buckets and 17 non-zero keys in 60 runs
-example 5: 382161 + 277108 nodes, 103163 public, 28 messages (bound 29); 60 successful buckets and 12 non-zero keys in 60 runs
+example 5: 1168902 + 1156154 nodes, 15596 public, 65 messages (bound 65); 226 successful buckets and 18 non-zero keys in 60 runs
 All counts and keys agree.
