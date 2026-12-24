@@ -1,9 +1,8 @@
 # The constants of the random cut
 
-These programs verify c and Λ for the five rows of Table 4 of the paper.
+These programs verify $c = 0.131938$ and $\Lambda = 4{,}980{,}000$ for our depth-$6$ monotone cut (Row 1 of Table 2 of `proof.md`).
 
-    ./run.sh        # all rows, in about half an hour on one core
-    ./run.sh 1      # Λ for all rows, and c for the row used at size 2^43
+    ./run.sh        # verifies Λ (check_kernels.py) and c (check_rules.py) for Row 1 (about 1 minute)
 
 The output of the full run is `expected-kernels.txt` followed by `expected-rules.txt`.
 
