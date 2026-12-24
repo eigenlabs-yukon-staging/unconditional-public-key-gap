@@ -1,0 +1,60 @@
+225 identities for the split multiplication maps
+split counts 151 2552 3093 14210
+split counts 329 8084 9147 41369
+split counts 391 10724 11985 54518
+split counts 401 11142 12433 56488
+split counts 407 11319 12624 57324
+split counts 409 11377 12680 57560
+split counts 412 11484 12804 58105
+split counts 415 11586 12903 58524
+split counts 433 12264 13643 61680
+split counts 439 12383 13776 62246
+split counts 446 12666 14092 63570
+split counts 457 12912 14367 64715
+split counts 473 13877 15376 68847
+split counts 481 14359 15890 70963
+position table requests and gates A 19366 16059
+position table requests and gates B 13088 11792
+irreducible over F2, exponents 19 5 2 1 0
+irreducible over F2, exponents 20 3 0
+irreducible over F2, exponents 21 2 0
+irreducible over F2, exponents 22 1 0
+irreducible over F2, exponents 151 3 0
+irreducible over F2, exponents 174 13 0
+irreducible over F2, exponents 263 93 0
+irreducible over F2, exponents 313 79 0
+irreducible over F2, exponents 321 31 0
+irreducible over F2, exponents 327 34 0
+irreducible over F2, exponents 329 50 0
+irreducible over F2, exponents 375 16 0
+irreducible over F2, exponents 383 90 0
+irreducible over F2, exponents 391 28 0
+irreducible over F2, exponents 401 152 0
+irreducible over F2, exponents 407 71 0
+irreducible over F2, exponents 409 87 0
+irreducible over F2, exponents 412 147 0
+irreducible over F2, exponents 415 102 0
+irreducible over F2, exponents 433 33 0
+irreducible over F2, exponents 439 49 0
+irreducible over F2, exponents 446 105 0
+irreducible over F2, exponents 457 16 0
+irreducible over F2, exponents 473 200 0
+irreducible over F2, exponents 481 138 0
+r =  7: 15 sums,   10 formulas,    50 inner vertices, b =   101: see ../collisions
+A rho 1002/25 200001/200000
+r b lambda stages 7 101 31 17
+groups, public bits per group 81107 3206144
+q, initial seed bits, transcript bits 260040721408 2462 260079087481
+Alice, Bob, total nodes 710912870270 451281122526 1162193992796
+size at one more group 1162208240578
+size powers bracket 2^A.numerator
+S0, S1 2234671281391/500000000000 8679809125043/1000000000000000
+S, S-plus 1162211064246 1164468168073
+exact threshold check passed
+upper bound on total advantage in units of 2^-60 1046622
+cut row, number of intervals 6 8
+ceiling of 10^9 Theta_0/q 1622726
+floor of 10^9 Xi_K1/q 83291354
+floor of 10^9 min y_0/q 4737266622
+ceiling of 10^9 required y_0/q bound 4737266496
+All checks passed.

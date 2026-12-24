@@ -7,7 +7,7 @@ A gate of type f on the wires x, y has as its value bit 2x + y of f.
 from itertools import combinations
 from math import isqrt
 
-from parameters import karatsuba
+from parameters import karatsuba, split_widths
 
 XOR, AND, OR, NOR, AND_NOT, EQUAL = 6, 8, 14, 1, 4, 9
 
@@ -139,17 +139,53 @@ class Builder:
             value = self.add_if(value, bit, column)
         return value
 
+    def candidates(self, h, count, vector, track):
+        # Last drawn has priority. Return the initial vector if all draws vanish.
+        missing = None
+        for _ in range(count):
+            candidate = self.coins(h)
+            zero = self.gate(NOR, *candidate[:2])
+            for bit in candidate[2:]:
+                zero = self.gate(AND_NOT, zero, bit)
+            vector = self.add_if(candidate, zero, vector)
+            if track:
+                missing = zero if missing is None else self.gate(AND, missing, zero)
+        return vector, missing
+
+    def next_vector(self, h, new_batch):
+        m = (20+h-1)//h
+        if new_batch:
+            r = (75+h-1)//h - m
+            default = [0] * (h-1) + [1]
+            v = [self.candidates(h, r, default, False)[0] for _ in range(4)]
+            u = self.add(v[0], v[1])
+            w = self.add(v[0], v[2])
+            t = self.add(self.add(u, v[2]), v[3])
+            self.reserve[h] = (v[0], u, w, t, 0, 0)
+        x, u, w, t, low, high = self.reserve[h]
+        both = self.gate(AND, low, high)
+        initial = self.add_if(self.add_if(self.add_if(x, low, u), high, w), both, t)
+        vector, missing = self.candidates(h, m, initial, True)
+        next_low = self.gate(XOR, low, missing)
+        next_high = self.gate(XOR, high, self.gate(AND, low, missing))
+        self.reserve[h] = (x, u, w, t, next_low, next_high)
+        return vector
+
     def draw_involutions(self, dimension, draw_bits):
-        """The involutions whose product is the linear part of Bob's bijection."""
         involutions = []
+        batched = self.p.r == 7
+        if batched:
+            if not hasattr(self, 'order_count'):
+                self.order_count = 0
+                self.reserve = {}
+            new_batch = self.order_count % 240 == 0
+            self.order_count += 1
         for h in range(2, dimension + 1):
-            vector = [0] * (h - 1) + [1]
-            for _ in range(draw_bits // h + 1):  # from the last candidate to the first
-                candidate = self.coins(h)
-                zero = self.gate(NOR, *candidate[:2])
-                for bit in candidate[2:]:
-                    zero = self.gate(AND_NOT, zero, bit)
-                vector = self.add_if(candidate, zero, vector)
+            if batched:
+                vector = self.next_vector(h, new_batch)
+            else:
+                default = [0] * (h - 1) + [1]
+                vector = self.candidates(h, draw_bits // h + 1, default, False)[0]
             vector[-1] = self.gate(XOR, vector[-1], 1)
             searching = vector[-1]
             first_one = []
@@ -240,14 +276,14 @@ class Builder:
     # Masks.
 
     def masks(self, seed, buckets, stage, p):
-        degree = p.theta.bit_length() - 1
+        degree = stage.theta.bit_length() - 1
         bits = seed[stage.mask_bits:stage.sampler_bits]
         bits += [0] * (-len(bits) % p.d0)
         tables = [self.all_values([[x] for x in [0] + bits[i:i + p.d0]])
                   for i in range(0, len(bits), p.d0)]
         columns, coefficients = {}, {}
         for monomial in monomials(range(p.W - stage.e), degree):
-            columns[monomial] = sampler_columns(monomial, stage, p.theta)
+            columns[monomial] = sampler_columns(monomial, stage, stage.theta)
             total = [0] * len(columns[monomial])
             for point in monomials([i for i in range(p.W) if monomial >> i & 1], degree):
                 total = [x ^ y for x, y in zip(total, columns[point])]
@@ -277,28 +313,117 @@ class Builder:
         for u, v in zip(words[::2], words[1::2]):
             swap = self.gate(EQUAL, parity, u[0])
             parity = self.gate(EQUAL, swap, v[0])
-            pairs.append(self.swap_if(swap, u, v))
+            if self.p.r == 7:
+                total = self.add(u, v)
+                left = self.add_if(u, swap, total)
+                right = [self.gate(XOR, left[0], total[0])] + total[1:]
+                pairs.append((left, right))
+            else:
+                pairs.append(self.swap_if(swap, u, v))
         first = self.compact([u for u, _ in pairs], depth - 1, mu)
         second = self.compact([v for _, v in pairs], depth - 1, mu)
         return first + second
+
+    SPLIT = (
+        (1, 0, 3, 0), (0, 0, 2, 0), (4, 0, 5, 0), (6, 0, 7, 0), (1, 0, 2, 0),
+        (2, 0, 3, 0), (0, 1, 1, 0), (0, 0, 1, 1), (3, 1, 4, 0), (3, 0, 4, 1),
+        (5, 1, 8, 0), (5, 0, 8, 1), (2, 0, 11, 1), (2, 0, 14, 1), (9, 0, 11, 1),
+        (9, 0, 16, 1), (10, 0, 14, 1), (10, 0, 16, 1), (12, 0, 18, 2), (12, 0, 20, 2),
+        (13, 0, 17, 2), (13, 0, 22, 2), (15, 0, 19, 2), (15, 0, 21, 2),
+    )
+    SPLIT_END = (0, 4, 8, 25, 27, 23, 24, 28, 26)
+
+    JOIN = (
+        (0, 0, 1, 0), (3, 0, 4, 0), (5, 0, 6, 0), (7, 0, 8, 0), (9, 0, 9, 2),
+        (2, 0, 2, 1), (10, 0, 12, 0), (11, 0, 15, 0), (9, 4, 13, 0), (3, 0, 8, 0),
+        (5, 0, 7, 0), (2, 1, 16, 0), (0, 0, 0, 2), (1, 0, 1, 2), (10, 0, 19, 0),
+        (11, 0, 18, 0), (4, 3, 6, 0), (14, 0, 14, 6), (17, 0, 17, 7), (12, 0, 27, 0),
+        (10, 1, 20, 0), (14, 0, 16, 1), (23, 1, 24, 0), (1, 2, 11, 0), (25, 0, 26, 2),
+        (30, 2, 31, 0), (10, 3, 11, 0), (12, 3, 28, 0), (0, 4, 21, 0), (2, 4, 14, 0),
+        (34, 0, 38, 6), (0, 0, 2, 0), (0, 0, 19, 0), (1, 0, 2, 0), (4, 0, 7, 0),
+        (4, 0, 33, 0), (5, 0, 36, 0), (6, 0, 8, 0), (8, 0, 22, 0), (12, 0, 26, 0),
+        (25, 0, 27, 0), (32, 0, 48, 0), (33, 0, 37, 0), (35, 0, 43, 0), (36, 0, 44, 0),
+        (6, 0, 23, 1), (7, 0, 19, 1), (15, 1, 47, 0), (18, 0, 20, 1), (18, 0, 56, 1),
+        (20, 0, 45, 1), (24, 0, 53, 1), (29, 1, 32, 0), (29, 0, 49, 1), (35, 0, 51, 1),
+        (46, 1, 52, 0), (50, 0, 55, 1), (3, 2, 39, 0), (11, 2, 39, 0), (41, 2, 57, 0),
+        (59, 0, 66, 2), (62, 0, 67, 2), (63, 0, 64, 2), (58, 0, 65, 3), (1, 4, 22, 0),
+        (54, 4, 60, 0), (37, 8, 71, 0), (40, 8, 68, 0), (42, 8, 61, 0), (72, 0, 73, 8),
+    )
+    JOIN_END = (0, 77, 75, 70, 74, 69, 78, 76, 1)
+
+    def shifted_sums(self, values, program, outputs, n):
+        """Each entry is an XOR of two polynomials shifted by the given amounts."""
+        rows = [(v + [0] * n)[:n] for v in values]
+        for i, a, j, b in program:
+            rows.append(self.add(([0] * a + rows[i])[:n], ([0] * b + rows[j])[:n]))
+        return [rows[i] for i in outputs]
+
+    def split_expand(self, value):
+        widths = split_widths(len(value))
+        h = widths[0]
+        pieces = [value[i*h:(i+1)*h] for i in range(5)]
+        raw = self.shifted_sums(pieces, self.SPLIT, self.SPLIT_END, h + 4)
+        return [x for u, w in zip(raw, widths) for x in self.expand(u[:w])]
+
+    def split_recombine(self, products, m):
+        widths = split_widths(m)
+        h, last = widths[:2]
+        start = 0
+        values = []
+        for w in widths:
+            end = start + karatsuba(w)[0]
+            values.append(self.recombine(products[start:end], w))
+            start = end
+        assert start == len(products)
+        pieces = self.shifted_sums(values, self.JOIN, self.JOIN_END, 2 * h + 2)
+        n = 2 * h - 1
+        for i in range(1, 8):
+            power = 2 if i in (1, 7) else 3
+            u = pieces[i][power:power + n]
+            for k in ((6,) if power == 2 else (6, 1)):
+                for j in range(k, n):
+                    u[j] = self.gate(XOR, u[j], u[j-k])
+            pieces[i] = u
+        pieces[0] = pieces[0][:n]
+        pieces[7] = pieces[7][:h + last - 1]
+        pieces[8] = pieces[8][:2 * last - 1]
+        result = pieces[0]
+        for i in range(1, 9):
+            overlap = len(result) - i * h
+            result = result[:i*h] + self.add(result[i*h:], pieces[i]) + pieces[i][overlap:]
+        assert len(result) == 2 * m - 1
+        return result
+
+    def split_sum(self, pairs, m, middle):
+        total = None
+        for left, right in pairs:
+            term = [self.gate(AND, x, y) for x, y in zip(left, right)]
+            total = term if total is None else self.add(total, term)
+        value = self.reduce(self.split_recombine(total, m), m, middle)
+        return value, self.split_expand(value)
 
     def hash(self, seed, string, stage):
         """The next seed; 'seed' is the current seed without its sampler seed."""
         m, v = stage.m, stage.v
         point, multiplier, offset = seed[:m], seed[m:m + v], seed[m + v:]
         string = string + [0] * (-len(string) % m)
-        coefficients = [self.expand(string[i:i + m]) for i in range(0, len(string), m)]
+        large_split = self.p.r == 7
+        expand = self.split_expand if large_split else self.expand
+        combine = self.split_sum if large_split else self.sum_of_products
+        constants = Constants(None, None)
+        fixed = constants.split_expand if large_split else constants.expand
+        coefficients = [expand(string[i:i + m]) for i in range(0, len(string), m)]
         stride = isqrt(stage.C) + 1
-        one = Constants(None, None).expand(constant(1, m))
+        one = fixed(constant(1, m))
         condensed = []
         for k in range(stage.f):
-            values, powers = [None, point], [one, self.expand(point)]
+            values, powers = [None, point], [one, expand(point)]
             for exponent in range(2, stride + 1):
                 if exponent % 2:
-                    value, forms = self.sum_of_products([(powers[-1], powers[1])], m, stage.m_middle)
+                    value, forms = combine([(powers[-1], powers[1])], m, stage.m_middle)
                 else:
                     value = self.square(values[exponent // 2], stage.m_middle)
-                    forms = self.expand(value)
+                    forms = expand(value)
                 values.append(value)
                 powers.append(forms)
             factor = pow(2, (m - stage.eta) * k, stage.C)
@@ -309,7 +434,7 @@ class Builder:
             expanded = [0] * len(one)
             for pairs in reversed(terms):
                 pairs.append((expanded, powers[stride]))
-                value, expanded = self.sum_of_products(pairs, m, stage.m_middle)
+                value, expanded = combine(pairs, m, stage.m_middle)
             condensed += value
             for _ in range(stage.eta):
                 point = self.square(point, stage.m_middle)

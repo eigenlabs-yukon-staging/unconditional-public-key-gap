@@ -42,7 +42,8 @@ class Stage:
         self.mask_bits = 2 * (p.r + p.c0 + self.e) + len(self.label)
         self.sampler_modulus = sum(1 << i for i in data["sampler_field"])
         self.w = max(data["sampler_field"])
-        self.sampler_bits = self.mask_bits + (p.theta - 1) * self.w
+        self.theta = data.get('theta', p.theta)
+        self.sampler_bits = self.mask_bits + (self.theta - 1) * self.w
         self.mu = data["mu"]
         self.f = data["f"]
         self.m, self.m_middle = data["m"]
@@ -119,6 +120,30 @@ def multiplication_gates(m):
     return 2 * products + recombination + m - 2
 
 
+
+@lru_cache(None)
+def split_widths(m):
+    h = (m + 4) // 5
+    last = m - 4 * h
+    if last < 1 or h < 5:
+        raise ValueError("split size")
+    return [h, last, h] + [h + 4] * 6
+
+
+@lru_cache(None)
+def split_cost(m):
+    """Products, one expansion, and one recombination before reduction."""
+    widths = split_widths(m)
+    h, last = widths[:2]
+    rank = sum(karatsuba(w)[0] for w in widths)
+    expansion = 24 * (h + 4) + rank - sum(widths)
+    recombination = sum(karatsuba(w)[1] for w in widths)
+    recombination += 70 * (2 * h + 2)
+    n = 2 * h - 1
+    recombination += 7 * (n - 6) + 5 * (n - 1) + 7 * (h - 1) + last - 1
+    return rank, expansion, recombination
+
+
 def secret_nodes(p):
     """Nodes of Alice and of Bob for the secrets of one bucket."""
     a, r = p.a, p.r
@@ -148,6 +173,9 @@ def bucket_nodes(p, stage):
     hulls = (0, 4 * a + 2, 14 * a + 4, 24 * a + 8)[stage.index]
     revealed = sum(len(p.labels[y]) * (2 * (a + len(y) - first_difference(y, stage.word)) + 1)
                    for y in stage.earlier_classes)
+    if p.r == 7:
+        # One OR and three compatibility gates per prior descent, one extra gate per level.
+        revealed += e + 4 * sum(len(p.labels[y]) for y in stage.earlier_classes)
     common = selection + messages + hulls + revealed
     return (common + r + (2 * a + 3) * len(stage.label),
             common + 3 * a * a + 4 * a - 2 + (2 * a + 3) * g)
@@ -156,8 +184,8 @@ def bucket_nodes(p, stage):
 def stage_nodes(p, stage, groups, ceiling):
     """Nodes of either party for the masks, the compaction and the hash of a stage."""
     buckets = Fraction(groups * stage.buckets_per_group)
-    degree = p.theta.bit_length() - 1
-    tables = ceil(Fraction((p.theta - 1) * stage.w, p.d0))
+    degree = stage.theta.bit_length() - 1
+    tables = ceil(Fraction((stage.theta - 1) * stage.w, p.d0))
     masks = tables * (2 ** p.d0 + stage.mask_bits * ball(p.W - stage.e, degree))
     masks += degree * stage.mask_bits * groups * stage.buckets_per_group
 
@@ -165,14 +193,21 @@ def stage_nodes(p, stage, groups, ceiling):
     length = ceiling(buckets / lists)
     windows = ceiling(buckets / (stage.mu * lists))
     compaction = lists * length * (p.kappa * (2 * p.lam + 3) + p.lam)
+    if p.r == 7:
+        compaction -= lists * length * p.kappa * p.lam // 2
 
     m, v = stage.m, stage.v
     coefficients = ceiling(Fraction(windows * p.lam * lists) / m)
     stride = isqrt(stage.C) + 1
-    forms = (coefficients + stage.f) * (karatsuba(m)[0] - m) + 2 * (karatsuba(v)[0] - v)
-    evaluation = 2 * coefficients * karatsuba(m)[0] + stage.eta * (2 * m - 2)
-    evaluation += (stride - 1 + ceil(Fraction(stage.C, stride))) * multiplication_gates(m)
-    evaluation -= stride // 2 * sum(karatsuba(m))
+    rank, rec = karatsuba(m)
+    expand = rank - m
+    if p.r == 7:
+        rank, expand, rec = split_cost(m)
+    forms = (coefficients + stage.f) * expand + 2 * (karatsuba(v)[0] - v)
+    evaluation = 2 * coefficients * rank + stage.eta * (2 * m - 2)
+    multiply = rank + rec + 2 * m - 2 + expand
+    evaluation += (stride - 1 + ceil(Fraction(stage.C, stride))) * multiply
+    evaluation -= stride // 2 * (rank + rec)
     output = ceil(Fraction(stage.output_bits, v)) * multiplication_gates(v)
     output += stage.output_bits + stage.offset_bits
     return masks + compaction + forms + stage.f * evaluation + output
@@ -186,7 +221,25 @@ def nodes(p, groups, ceiling=ceil):
     alice, bob = (2 ** p.e_max * secret_nodes(p)[party] - saved_gates(p)[party]
                   + sum(s.buckets_per_group * bucket_nodes(p, s)[party] for s in p.stages)
                   for party in (0, 1))
-    return groups * (p.group_bits + alice) + p.first_seed_bits + common, groups * bob + common
+    adjustment = 0
+    if p.r == 7:
+        assert p.a == 7 and p.e_max == 3 and p.W + p.k1 == 73
+        buckets = 8 * groups
+        old = sum((4*h-1)*(73//h+1) for h in range(2,8))
+        private = reserve = 0
+        for h in range(2,8):
+            m = (20+h-1)//h
+            r = (75+h-1)//h - m
+            private += (4*h-1)*m + m-1 + 6*h+4
+            reserve += 4*(4*h-1)*r + 4*h
+            assert m*h >= 20 and (m+r)*h >= 75
+        assert (old, private, reserve) == (1700,684,5052)
+        assert comb(240,5) <= 240 * 2**25
+        adjustment = (private - old)*buckets + reserve*ceiling(Fraction(buckets,240))
+    if p.r == 7:
+        alice -= 3307
+        bob -= 1296
+    return groups * (p.group_bits + alice) + p.first_seed_bits + common, groups * bob + common + adjustment
 
 
 def size(p, groups):

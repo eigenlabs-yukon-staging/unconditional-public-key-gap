@@ -3,6 +3,8 @@
 Every condition is tested in integer or rational arithmetic. Floating-point
 numbers occur only in the printed summary.
 """
+from pathlib import Path
+import json
 from fractions import Fraction
 from functools import lru_cache
 from itertools import permutations
@@ -17,8 +19,11 @@ TWO = Fraction(2)
 LENGTH_FACTOR = Fraction("1.0001")
 
 # The constants c and Lambda of the monotone rules.
+# This file is submission/code/protocol/check_ranges.py.
+# The data are in its sibling directory submission/code/monotone/.
+MONOTONE = Path(__file__).resolve().parent.parent / "monotone"
 CONSTANTS = {rule["row"]: (Fraction(rule["c_millionths"], 10 ** 6), rule["Lambda"])
-             for rule in load("../../monotone/constants.json")}
+             for rule in json.loads((MONOTONE / "constants.json").read_text())}
 
 # The circuit lower bounds of Theorem 7.5: lg N_0 and C.
 LOWER_BOUNDS = [(44, "4.7"), (48, "4.83"), (56, "4.94"), (65, "5"), (85, "5.06")]
@@ -65,20 +70,69 @@ def tail(sign, nu, x, theta):
     return round_up(Fraction(1, total))
 
 
+def rankcount(lam,n,d):
+    # Rank d binary linear maps from dimension n to dimension lam.
+    a=b=1
+    for i in range(d):
+        a*=((1<<lam)-(1<<i))*((1<<n)-(1<<i))
+        b*=(1<<d)-(1<<i)
+    assert a%b==0
+    return a//b
+
+def enumerator(lam,k0,p):
+    assert k0 in (0,1,2,4)
+    q=1<<lam
+    n=7-(k0.bit_length()-1 if k0 else 0)
+    B=1-p
+    A=1+(q-1)*p
+    t=0
+    for d in range(min(lam,n)+1):
+        z=1<<(7-d)
+        m=rankcount(lam,n,d)
+        x=A**(z-k0)*B**(128-z)
+        t+=m*(x if k0 else ((1<<d)*x+(q-(1<<d))*B**128))
+    return t*q**k0/q**8
+
+@lru_cache(None)
+def lowerM(r,lam,k0,chi):
+    assert r==7
+    power=2**floor(64*chi+4096)
+    for _ in range(6):power=isqrt(power)
+    p=Fraction(1<<64,power)
+    assert 0<p<1
+    M=enumerator(lam,k0,p)
+    # Upward rounding of log_2 M on 1/65536 grid by repeated squaring.
+    assert M>=1
+    scale=1<<192
+    h=ceil(M*scale)
+    L=h.bit_length()-1-192
+    h=(h+(1<<L)-1)>>L
+    for _ in range(16):
+        h=(h*h+scale-1)//scale
+        L*=2
+        if h>=2*scale:
+            L+=1
+            h=(h+1)//2
+    assert scale<=h<=2*scale
+    return Fraction(L+1,65536)
+
+
 @lru_cache(None)
 def lg_M_above(r, lam, k0, chi):
     """An upper bound for lg M(k0, chi). Terms are scaled so that the first is 'one'."""
+    if r == 7:
+        return lowerM(r,lam,k0,chi)
     power = isqrt(isqrt(isqrt(2 ** floor(8 * chi))))  # at most 2^chi
     positions, one = 2 ** r - k0, 2 ** 4096
     total, term, k = 0, one, 0
     # When the loop ends, each further term is at most half of the one before it.
     while (positions - k) * 2 ** (lam + 1) > (k + 1) * power:
         total += term
-        growth = 2 ** lam if (k0 + k).bit_count() > 2 else 1
+        growth = 2 ** lam if (k0 + k).bit_count() > (1 if r == 7 else 2) else 1
         term = term * (positions - k) * growth // ((k + 1) * power) + 1
         k += 1
     total += 2 * term
-    lg_first_term = lam * sum(i.bit_count() > 2 for i in range(k0))
+    lg_first_term = lam * sum(i.bit_count() > (1 if r == 7 else 2) for i in range(k0))
     return lg_first_term + LG_E_ABOVE * round_up(Fraction(total, one) - 1)
 
 
@@ -94,6 +148,8 @@ def is_complete_prefix_code(words):
 
 def check_valid(p, groups):
     """Validity, apart from the base code and the fields (see check_algebra.py)."""
+    if p.r == 7:
+        require(p.g == p.c0 == 0, "seven-bit dimensions")
     require(is_complete_prefix_code(p.classes), "classes")
     require(all(len(x) >= len(y) for x, y in zip(p.classes, p.classes[1:])), "order of the classes")
     require(all(is_complete_prefix_code(p.labels[y]) for y in p.classes), "labels")
@@ -102,6 +158,7 @@ def check_valid(p, groups):
     require(2 ** p.e_max * groups <= 2 ** p.W, "number of buckets")
     for s in p.stages:
         d = ceil(Fraction(p.lam * 2 ** p.kappa * windows(p, s, groups), s.m))
+        require(s.theta >= 2 and s.theta % 2 == 0, "even stage order")
         require(len(s.label) <= 2, "length of a label")
         require(min(s.mu, s.f, s.m, s.v, Fraction(s.chi), Fraction(s.nu)) > 0, "signs in a stage")
         require(s.w >= max(s.mask_bits, p.W - s.e), "field of the sampler")
@@ -117,10 +174,10 @@ def advantage(p, groups):
         overflow = 0
         if s.mu > 1:
             mean = ceil(s.mu * TWO ** (p.kappa - s.e - len(s.label)))
-            overflow = windows(p, s, groups) * tail(1, mean, 2 ** p.kappa + 1, p.theta)
+            overflow = windows(p, s, groups) * tail(1, mean, 2 ** p.kappa + 1, s.theta)
         lg_iota = -45 if s is p.stages[-1] else -4
         T = s.f * s.m - s.v + (ceil(Fraction(s.output_bits, s.v)) - 1).bit_length() - 2 - lg_iota
-        error = sum(TWO ** -k * tail(-1, nu, (T + k) / chi, p.theta) for k in range(1, 61))
+        error = sum(TWO ** -k * tail(-1, nu, (T + k) / chi, s.theta) for k in range(1, 61))
         error += TWO ** -60  # the terms with k > 60
         error += overflow + s.C * (s.f - 1) * TWO ** -s.eta + TWO ** -59
         error += 84 * s.C * TWO ** (T + (s.f - 1) * s.eta - s.f * s.m)
@@ -131,13 +188,27 @@ def advantage(p, groups):
 def excluded(p, stage, groups):
     """delta_j and an upper bound for Delta_j."""
     mean = 2 ** stage.index // 2
+    if p.r == 7:
+        u = TWO ** -p.a
+        coverage = (0, 1, 2-u, 4-6*u+3*u*u)[stage.index]
+        missing = 1-u*coverage
     squares = (0, 1, 2, 12)[stage.index] * 4 ** stage.e * stage.buckets_per_group
     for s in p.stages:
         if s.word in stage.earlier_classes:
             shared = first_difference(s.word, stage.word)
-            mean += TWO ** (2 * (shared - s.e) - len(s.label))
+            prob = TWO ** (2 * (shared - s.e) - len(s.label))
+            if p.r == 7:
+                missing *= 1 - Fraction(3,4)*u*prob
+            else:
+                mean += prob
             squares += 4 ** shared * s.buckets_per_group
-    return mean * TWO ** -p.a, 2 ** p.g * p.row_bits * sqrt_above(18 * squares * groups)
+    if p.r == 7:
+        j = p.stages.index(stage)
+        if j+1 < len(p.stages):
+            n = p.stages[j+1]
+            missing *= 1 - TWO ** (-p.a - p.g - 2*n.e - len(n.label))
+            squares += n.buckets_per_group
+    return (1 - missing if p.r == 7 else mean * TWO ** -p.a), 2 ** p.g * p.row_bits * sqrt_above(18 * squares * groups)
 
 
 def entropies(p, groups):
@@ -152,8 +223,8 @@ def entropies(p, groups):
         delta, Delta = excluded(p, s, groups)
         lg_M = lg_M_above(p.r, p.lam, min(2 ** p.r, 2 ** s.index // 2 * 2 ** p.g), chi)
         H = nu * chi * 2 ** (s.mask_bits - p.c0) + q // p.row_bits * lg_M
-        H += upsilon * q / p.code.b + 120
-        E = H + p.first_seed_bits + 52 + Delta + sampled_next + delta * q / 2
+        H += upsilon * q / p.code.b + (7740 if p.r == 7 else 120)
+        E = H + p.first_seed_bits + 52 + Delta + (0 if p.r == 7 else sampled_next) + delta * q / 2
         result.append(round_up(E / q))
     return result
 
@@ -162,6 +233,7 @@ def check_criterion(p, data, groups, lg_S_above):
     """The security criterion (Theorem 13.4). All lengths and numbers of gates are divided by q."""
     q = groups * p.group_bits
     c, Lambda = CONSTANTS[data["row"]]
+    require(data["row"] != 6 or Lambda >= 2700, "flag concentration")
     Lambda = Fraction(Lambda, q)
     S0, S1 = Fraction(data["S0"]), Fraction(data["S1"])
     vartheta = [0] + [Fraction(x) for x in data["vartheta"]]
@@ -172,7 +244,7 @@ def check_criterion(p, data, groups, lg_S_above):
     K, Q = len(p.stages), len(vartheta) - 1
     require(Q >= 1 and all(x < y for x, y in zip(vartheta, vartheta[1:])), "vartheta")
     require(len(alphas) == len(betas) == K and min(betas) >= 0, "beta")
-    require(c <= Fraction("0.13") and all(0 < alpha <= c / 6 for alpha in alphas), "c and alpha")
+    require(c <= Fraction("0.134") and all(0 < alpha <= c / 6 for alpha in alphas), "c and alpha")
     require(max(deltas) <= Fraction(1, 20) and max(E) <= Fraction(1, 2), "delta and E")
     require(2 <= S0 <= 6 and p.first_seed_bits < q, "number of gates")
     require((E[-1] - deltas[-1] / 2) / (1 - 4 * deltas[-1]) <= S1 <= Fraction(1, 20), "S^+ - S")
@@ -187,10 +259,17 @@ def check_criterion(p, data, groups, lg_S_above):
                        for alpha, beta in zip(alphas, betas))
     Xi, y_0 = {}, []
     for k in range(1, Q + 1):
+        t_next = 0
         y_next, y = 0, 0  # y_{j+1} and y_j
         for j in range(K, 0, -1):
             alpha, beta, E_j = alphas[j - 1], betas[j - 1], E[j - 1]
-            gamma, phi = 4 * c / 3 - 15 * alpha / 4, PHI + 9 * alpha / 4
+            gamma, phi = 4 * c / 3 - (Fraction(317,100) if data["row"] == 6 else Fraction(15,4)) * alpha, PHI + (4 * alpha / 9 if data["row"] == 6 else 9 * alpha / 4)
+            t = 20 * alpha / (9 * phi) if data["row"] == 6 else 0
+            debit = Fraction("0.26")
+            require(0 < gamma <= Fraction("0.2") and phi <= Fraction("0.8") and 0 <= t <= Fraction("0.08"), "time coefficients")
+            require(phi * (debit + t) >= gamma + (phi + gamma) * t_next, "input timing")
+            t_next = t
+            require(deltas[j - 1] + 13 * alpha + 2 * c - gamma <= Fraction(1, 2), "input coefficient")
             Theta = Theta_0 + Lambda * beta / (2 * alpha) + Fraction(lg_S_above, q)
             Theta += vartheta[k] if (K - j) % 2 else -vartheta[k - 1]
             Xi[j, k] = 1 - 2 * c * (S_plus - 1) + gamma * S1 - Theta - Fraction(lg_S_above + 2, q)
@@ -198,7 +277,7 @@ def check_criterion(p, data, groups, lg_S_above):
             y_next, y = y, round_down(y + (Xi[j, k] + gamma * y - 2 * E_j) / phi)
             require(y >= y_next, "monotone y")
         y_0.append(y)
-    needed = S0 + Fraction(1, q) + Fraction("0.26") * inputs
+    needed = S0 + Fraction(1, q) + (debit + t) * inputs
     require(min(y_0) >= needed, "y_0")
     return Theta_0, Xi[K, 1], min(y_0), needed
 

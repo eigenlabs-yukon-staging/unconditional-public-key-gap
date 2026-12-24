@@ -10,7 +10,7 @@ wires of Alice and then those of Bob.
 import sys
 from itertools import combinations
 
-from gates import AND, AND_NOT, EQUAL, OR, XOR, Builder, Circuit, constant
+from gates import AND, AND_NOT, EQUAL, NOR, OR, XOR, Builder, Circuit, constant
 from parameters import FOUR_LABELS, Parameters, first_difference, load, member
 
 
@@ -33,7 +33,45 @@ class Party(Builder):
         self.buckets = {}
         self.seed = None
 
-    def precompute(self, group, randomiser):
+    def gate(self, kind, x, y):
+        if not getattr(self, "folding", False):
+            return super().gate(kind, x, y)
+        self.attempts += 1
+        if kind in (XOR, AND, OR, EQUAL, NOR) and x > y:
+            x, y = y, x
+        if x in (0, 1):
+            if y in (0, 1):
+                return (kind >> (2*x + y)) & 1
+            row = (kind >> (2*x)) & 3
+            if row == 0:
+                return 0
+            if row == 2:
+                return y
+            if row == 3:
+                return 1
+        if x == y:
+            if kind in (AND, OR):
+                return x
+            if kind == EQUAL:
+                return 1
+            if kind in (XOR, AND_NOT):
+                return 0
+        if kind == XOR:
+            for parent, bit in ((x,y),(y,x)):
+                g = self.wires.get(parent)
+                if g and g[0] == XOR and bit in g[1:]:
+                    return g[2] if bit == g[1] else g[1]
+        key = (kind, x, y)
+        if key in self.cache:
+            return self.cache[key]
+        z = super().gate(kind, x, y)
+        self.wires[z] = key
+        self.cache[key] = z
+        return z
+
+    def position_tables(self, group):
+        self.folding = self.p.r == 7
+        self.cache, self.wires, self.attempts = {}, {}, 0
         p = self.p
         buckets = [Bucket(word, group, index)
                    for word in p.classes for index in range(2 ** (p.e_max - len(word)))]
@@ -43,6 +81,14 @@ class Party(Builder):
                 for monomial, vector in maps[word[:-1] + "0", index].items():
                     coefficients[monomial] = self.add(coefficients[monomial], vector)
         tables = {name: self.tabulate(maps[name], self.degree, 2 ** p.a) for name in maps}
+        self.folding = False
+        self.statistics = (self.attempts, len(self.wires))
+        self.cache, self.wires = {}, {}
+        return buckets, tables
+
+    def precompute(self, group, randomiser):
+        p = self.p
+        buckets, tables = self.position_tables(group)
         prefixes = {word[:i] for word in p.classes for i in range(len(word))}
         switches = [(prefix, index) for prefix in sorted(prefixes, key=lambda y: (len(y), y))
                     for index in range(2 ** (p.e_max - len(prefix) - 1))]
@@ -123,7 +169,9 @@ class Bob(Party):
 
     def draw_positions(self, bucket):
         p = self.p
+        self.folding = False
         bucket.involutions = self.draw_involutions(p.a, p.W + p.k1)
+        self.folding = p.r == 7
         bucket.translation = self.coins(p.a)
         bucket.affine_map = [self.coins(p.g) for _ in range(p.a + 1)]
         columns = [bucket.translation]
@@ -151,6 +199,7 @@ class Descent:
         self.tile = tile
         self.halves = constant(bucket.index, p.e_max - stage.e)[::-1]  # from the tile downwards
         self.revealed = {}
+        self.agreed = {}
         self.earlier = []
         for word in stage.earlier_classes:
             index = bucket.index >> (len(word) - stage.e)
@@ -160,14 +209,22 @@ class Descent:
     def send(self, h, mask_bit):
         """The masked bit for level h + 1."""
         gate = self.party.gate
+        reuse = self.party.p.r == 7
+        self.visits = []
+        known = 0
         for other in self.earlier:
             if first_difference(other.word, self.word) == h + 1:
                 start = self.party.p.e_max - len(other.word)
                 hit = self.party.equal(self.tile + self.halves[start:],
                                        other.tile + other.halves[start:], other.revealed[h])
-                self.active = gate(AND_NOT, self.active, hit)
+                if reuse:
+                    known = gate(OR, known, hit)
+                    self.visits.append((other, hit, h))
+                else:
+                    self.active = gate(AND_NOT, self.active, hit)
         self.revealed[h] = self.active
-        noise = gate(AND_NOT, self.party.coins(1)[0], self.active)
+        use = gate(AND_NOT, self.active, known) if reuse else self.active
+        noise = gate(AND_NOT, self.party.coins(1)[0], use)
         switch = self.stored[self.party.p.unit_blocks + h]
         bit = gate(EQUAL if self.word[h] == "1" else XOR, switch, noise)
         self.halves.append(bit)
@@ -176,7 +233,14 @@ class Descent:
     def receive(self, masked_bit, mask_bit):
         gate = self.party.gate
         agree = gate(EQUAL, self.halves[-1], gate(XOR, masked_bit, mask_bit))
+        level = self.party.p.e_max - len(self.halves)
+        self.agreed[level] = agree
         self.active = gate(AND, self.active, agree)
+        for other, hit, h in self.visits:
+            opposite = gate(XOR, self.halves[-1], other.halves[self.party.p.e_max-1-h])
+            compatible = gate(AND, other.agreed[h], opposite)
+            conflict = gate(AND_NOT, hit, compatible)
+            self.active = gate(AND_NOT, self.active, conflict)
 
     def result(self):
         """Whether the bucket is successful, followed by its symbol (zero if it is not)."""

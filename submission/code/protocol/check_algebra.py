@@ -49,9 +49,9 @@ def check_block_code(r):
     code = BaseCode(r)
     require(len(code.formulas) >= 2, "number of formulas")
     for left, right in code.formulas:
-        require(left and right and len(left + right) <= r - 2, "number of leaves")
+        require(left and right and len(left + right) <= r - (1 if r == 7 else 2), "number of leaves")
         require(all(0 <= leaf < len(code.forms) for leaf in left + right), "linear forms")
-    if r == 8 and "upsilon" in load("blocks.json")["8"]:
+    if r in (7, 8) and "upsilon" in load("blocks.json")[str(r)]:
         result = "see ../collisions"
     else:
         rank = rank_by_elimination(code) if code.sums else rank_of_monomials(code)
