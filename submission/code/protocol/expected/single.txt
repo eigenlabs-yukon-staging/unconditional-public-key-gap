@@ -1,0 +1,24 @@
+irreducible over F2, exponents 22 1 0
+irreducible over F2, exponents 155 62 0
+irreducible over F2, exponents 182 81 0
+irreducible over F2, exponents 278 5 0
+irreducible over F2, exponents 319 36 0
+irreducible over F2, exponents 340 45 0
+irreducible over F2, exponents 446 105 0
+A rho 817/20 5001/5000
+r b lambda stages 8 201 17 15
+groups, public bits per group 129864 3499008
+q, initial seed bits, transcript bits 454395174912 1909 454437902077
+Alice, Bob, total nodes 1217915240778 763943290733 1981858531511
+size at one more group 1981873746954
+20th powers of the sizes bracket 2^817
+S0, S1 54531/12500 59967/10000000
+S, S-plus 1982289862651 1985014734197
+20th power threshold check passed
+upper bound on total advantage in units of 2^-60 1046788
+cut row, number of intervals 1 6
+ceiling of 10^9 Theta_0/q 3538338
+floor of 10^9 Xi_K1/q 116873527
+floor of 10^9 min y_0/q 4624129859
+ceiling of 10^9 required y_0/q bound 4622480002
+All checks passed.

@@ -1,13 +1,174 @@
-# Starting submission: note 000088 at size 2^43
+# A security certificate at honest budget 2^(817/20)
 
-This is the proof of Theorem 7.4 of crypto note 000088, "Unconditional Key Agreement at a Concrete Size" (https://github.com/anthropics/crypto-notes/tree/main/notes/000088-unconditional-key-agreement-concrete), specialised to n = 2^43, where the gap is 1.070 at advantage 2^-40.
+I prove the two claims for a single parameter set with gap 5001/5000. The first range of the paper starts at 2^43. Here the honest parties have less than one quarter of that budget. In particular this point is outside the domain of the published range theorem. It requires a separate security check. I apply **Theorem 13.4(b)** of the reproduced paper directly, independently of Theorem 7.4 and Proposition 14.1. A denotes the challenge exponent 817/20. The internal bucket dimension a in the paper is a different parameter.
 
-How the claims map to the paper:
+## One explicit circuit
 
-- **Claim 0** (protocol, correctness, size at most 2^43): the protocol is Construction 8.6 (Section 8) with the parameter set of Table 5 for the range containing 2^43, taken from `code/protocol/data/ranges.json` and `code/protocol/data/blocks.json`, and the largest number of groups Gamma whose size (formula (9.1), Lemma 9.1) is at most 2^43. Correctness is Lemma 8.7. The size count is Lemma 9.1; `code/protocol/parameters.py` implements formula (9.1) and `code/protocol/test_circuit.py` checks it against generated toy circuits.
-- **Claim 1** (gap 107/100 at size bound 2^43): Theorem 7.4 with the pair (n_0, rho) = (2^43, 1.070), whose proof is Proposition 14.1 together with Theorem 13.4, which rests on Sections 10 to 13 and the two tools of Part IV (Lemma 12.1, Sections 15 to 19). Definition 7.3 of the paper is the security definition of this challenge's rules, with advantage 2^-40 for both prediction and distinguishing.
+The full parameter list and verification code are given inline below. The same source is supplied as `code/protocol/single.py` for convenience. The classes are 00, 10, 01 and 11 in that order. The first three use labels 00, 01, 10, 11 and the last uses 00, 01, 1. This gives fifteen stages, with 17 blocks per row and 26-wise independent masks. For the first thirteen stages I use five evaluations with m = 446 and v = 319. The shorter seeds and the smaller interleaving reduce the entropy needed for the early stages. The last two stages have separate parameters and the final label has length one. The search adjusted the entropy and concentration parameters numerically. The final verification takes them as fixed rationals, so the search procedure is unnecessary to the proof.
+ The fields that differ from the row beginning at exponent 43 are S0, S1, vartheta, inverse_alpha, ten_beta, lambda, theta, W, classes, labels, stages, excluding range labels and scores. The supplied DATA is authoritative.
 
-The four finite computations of the proof are in `code/` with their expected outputs: `code/protocol` (parameter validity, sizes and the security criterion, Proposition 14.1), `code/collisions` (the entropy loss of the r = 8 code, Lemma 10.4), `code/subfunctions` (the last case of Lemma 15.8) and `code/monotone` (the constants c and Lambda of Theorem 13.1). See `code/README.md`.
+Use `p, G = single.instance()` and `circuit.build(p, G, emit)` with the files under code/protocol. This specifies a finite list of coin and gate records with ownership and the two lists of key wires. Use mathematical finite sequences irrespective of host memory limits. The size-dependent selector `member(n)` implements the historical ranges and plays no role here. Construction 8.6 uses the same order of classes, stages, labels, linear forms and fields as the executable description.
+
+For every distinct modulus, single.py applies the Rabin test directly via check_algebra.irreducible. The output lists each polynomial by its nonzero exponents, including zero. For a monic modulus P of degree d the code squares X repeatedly modulo P. Its base-four conversion spaces the bits two apart, which squares a binary polynomial, and XOR eliminates the high terms using the lower terms of P. It tests gcd(P, X^(2^i) + X) = 1 at each positive proper divisor i of d, and X^(2^d) = X modulo P. This suffices because X^(2^d) + X is square-free and its irreducible factors over F2 have exactly the degrees dividing d. A reducible divisor P of degree d would therefore have a factor of proper divisor degree i, contradicting the gcd test at i. No search in a range table is needed to validate any modulus. These fields have the polynomial bases of the paper. The supplied blocks.json entry at r = 8 gives the base code. Lemma 10.4 and the reproduced integer certificate in code/collisions give Upsilon <= 1/50 for this code. The validity checks for the remaining parameters use the selected group count itself. They include the prefix codes, dimensions, available field elements, condenser gcd and output lengths. In particular the protocol uses uniform coins and its key length is 128. Lemma 8.7 gives agreement by induction on the stages for every value of the coins, including unsuccessful buckets. Section 9, Lemma 9.1 and `parameters.nodes` count every coin and gate of both parties with integer ceilings at G = 129864. The output below includes both counts. To compare against the exact real budget, raise nonnegative quantities to the twentieth power. The check verifies that the twentieth power of the count is at most 2^817, and that the twentieth power of the count with one extra group is greater. For the security threshold it verifies (5001/5000)^20 times 2^817 <= (S0 q)^20 with rational arithmetic. Both equivalences follow by strict monotonicity on nonnegative reals. Their sum is at most 2^(817/20).
+
+## Full specification and verification program
+
+The following Python source defines the complete instance. BASE lists the shared data of stages 1 through 13 and the two remaining stages in order. ENTROPY gives all fifteen pairs (chi, nu) separately. The stage dictionaries share their fixed polynomial lists, which are never modified. All fractions in strings are exact. For each sampler field the list gives all nonzero exponents of its binary modulus. Each hash field pair gives the degree and the middle exponent of its monic trinomial with constant term one. All other field and circuit conventions are those in the reproduced construction. The functions called here are supplied under code/protocol alongside the source for this program.
+
+```python
+"""Instantiate Construction 8.6 and verify Theorem 13.4(b) at one exact size."""
+from fractions import Fraction
+from math import ceil
+
+from check_ranges import advantage, check_criterion, check_valid, require
+from parameters import Parameters, load, nodes, size, transcript_bits
+
+A = Fraction(817, 20)
+RHO = Fraction("5001/5000")
+GROUPS = 129864
+DATA = {
+    'S0': '4.36248',
+    'S1': '0.0059967',
+    'row': 1,
+    'vartheta': ['0.00394587', '0.00875404', '0.01461294', '0.02175219', '0.03045159', '0.04105206'],
+    'inverse_alpha': [286, 262, 239, 219, 201, 183, 168, 153, 140, 127, 115, 104, 94, 78, 54],
+    'ten_beta': [59, 57, 55, 53, 51, 49, 47, 45, 43, 41, 39, 37, 35, 34, 32],
+    'r': 8,
+    'lambda': 17,
+    'g': 0,
+    'c0': 0,
+    'theta': 26,
+    'W': 20,
+    'k1': 51,
+    'd0': 14,
+    'kappa': 10,
+    'key_bits': 128,
+    'classes': ['00', '10', '01', '11'],
+    'labels': [['00', '01', '10', '11'], ['00', '01', '10', '11'], ['00', '01', '10', '11'], ['00', '01', '1']],
+}
+BASE = [
+    {'sampler_field': [22, 1, 0], 'mu': 11, 'f': 5, 'm': [446, 105], 'v': [319, 36], 'eta': 62, 'log3_C': 8}
+] * 13 + [
+    {'sampler_field': [22, 1, 0], 'mu': 11, 'f': 4, 'm': [340, 45], 'v': [278, 5], 'eta': 67, 'log3_C': 9},
+    {'sampler_field': [22, 1, 0], 'mu': 5, 'f': 2, 'm': [155, 62], 'v': [182, 81], 'eta': 66, 'log3_C': 9}
+]
+ENTROPY = [('61/4', 258), ('123/8', 257), ('31/2', 256), ('63/4', 253), ('61/4', 258), ('123/8', 257), ('31/2', 256), ('63/4', 253), ('61/4', 258), ('123/8', 257), ('31/2', 256), ('63/4', 253), ('61/4', 258), ('123/8', 173), ('31/2', 76)]
+DATA["stages"] = [dict(s, chi=x, nu=y) for s, (x,y) in zip(BASE, ENTROPY)]
+
+
+def instance():
+    return Parameters(DATA), GROUPS
+
+
+def main():
+    p, g = instance()
+    require(g > 0, "positive number of groups")
+    # Direct field certification. A tuple lists all nonzero exponents.
+    from check_algebra import irreducible
+    fields = set()
+    for st in DATA["stages"]:
+        fields.add(tuple(st["sampler_field"]))
+        for key in ("m", "v"):
+            degree, middle = st[key]
+            require(0 < middle < degree, "trinomial")
+            fields.add((degree, middle, 0))
+    for exponents in sorted(fields):
+        require(tuple(sorted(set(exponents), reverse=True)) == exponents, "ordered exponents")
+        require(exponents[-1] == 0, "nonzero constant term")
+        modulus = sum(1 << i for i in exponents)
+        require(irreducible(modulus), "Rabin test")
+        print("irreducible over F2, exponents", *exponents)
+    check_valid(p, g)
+    a, b = nodes(p, g)
+    n20 = 2 ** 817
+    require((a + b) ** 20 <= n20 < size(p, g + 1) ** 20, "exact size comparison")
+    q = p.group_bits * g
+    S0, S1 = Fraction(DATA["S0"]), Fraction(DATA["S1"])
+    S = ceil(S0 * q)
+    increment = ceil(S1 * q)
+    require(S0 * q > q + p.first_seed_bits, "input length")
+    require(RHO ** 20 * n20 <= (S0 * q) ** 20 and S0 * q <= S <= 2 ** 42, "threshold and logarithm")
+    require(0 < increment <= Fraction(q, 10), "rounded increment")
+    error = advantage(p, g)
+    require(error <= Fraction(1, 2 ** 40), "total advantage")
+    theta, xi, y, needed = check_criterion(p, DATA, g, 42)
+    print("A rho", A, RHO)
+    print("r b lambda stages", p.r, p.code.b, p.lam, len(p.stages))
+    print("groups, public bits per group", g, p.group_bits)
+    print("q, initial seed bits, transcript bits", q, p.first_seed_bits, transcript_bits(p, g))
+    print("Alice, Bob, total nodes", a, b, a + b)
+    print("size at one more group", size(p, g + 1))
+    print("20th powers of the sizes bracket 2^817")
+    print("S0, S1", S0, S1)
+    print("S, S-plus", S, S + increment)
+    print("20th power threshold check passed")
+    print("upper bound on total advantage in units of 2^-60", ceil(error * 2 ** 60))
+    print("cut row, number of intervals", DATA["row"], len(DATA["vartheta"]))
+    print("ceiling of 10^9 Theta_0/q", ceil(theta * 10 ** 9))
+    print("floor of 10^9 Xi_K1/q", xi * 10 ** 9 // 1)
+    print("floor of 10^9 min y_0/q", y * 10 ** 9 // 1)
+    print("ceiling of 10^9 required y_0/q bound", ceil(needed * 10 ** 9))
+    print("All checks passed.")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+## The security comparison
+
+Put q = 454395174912, S = ceil((4.36248)q) and S-plus = S + ceil((0.0059967)q). Use random-cut row 1 (c = 129957/1000000, Lambda = 24700000). For each j take alpha_j as the reciprocal of the corresponding inverse_alpha entry and beta_j as the ten_beta entry divided by ten. The vartheta entries are ratios to q, with initial zero implicit. These are all rational numbers. The code checks the actual integer increment is positive and at most q/10, S exceeds q plus the initial seed length, and log2 S <= 42.
+
+Apply the arithmetic of Section 14, Step 3, at the single group count G. No monotonicity in the group count is needed. In `check_ranges.check_criterion` all lengths and gate counts are normalized by q. Entropy requirements are bounded above, including the sampled length of the following stage, the exclusion bound, the multiplicity loss and the initial seed. The test compares the upper bound for the last required increment against S1 <= (S-plus - S)/q. The code uses S0 + S1 + 2/q as an upper bound on S-plus divided by q, S1 as a lower bound on the normalized increment, and S0 as a lower bound on S/q. These substitutions are conservative because c, gamma_j and phi_j are positive and the variance penalty is nondecreasing in the variance. Exponential denominators are bounded below by the positive partial sums rounded down, square roots above by integer square roots plus one in the indicated units.
+
+For each of the 6 intervals the recursion starts from y_(K+1) = y_K = 0. Each lower bound on Xi is used to calculate a feasible previous y divided by q by rounding downward. The code checks monotonicity and the second inequality of the criterion involving min(y_(j+1), S) at every stage. The minimum initial y_0/q is compared to S0 + 1/q + 0.26(q + ell_0)/q, which suffices after rounding S. Thus the witnesses meet both inequalities for every interval, including empty stages.
+
+The separate `advantage` computation uses the actual number of groups and bounds epsilon + 2 epsilon_id with the upper tail remainder and the sampling error for the affine bijections. Its upper bound in units of 2^-60 is at most 1048576. Hence part (b) holds with advantage at most 2^-40 for both prediction of each key bit and distinguishing the full key from independent uniform, given the entire transcript. The last threshold comparison is (5001/5000) times 2^(817/20) <= S0 q <= S, with the same budget used for the honest parties. This covers all circuits of the required size, without charging for input access or restricting the way the transcript is used.
+
+Run `python3 -B code/protocol/single.py` from submission/. The complete expected output is also in code/protocol/expected/single.txt.
+
+```
+irreducible over F2, exponents 22 1 0
+irreducible over F2, exponents 155 62 0
+irreducible over F2, exponents 182 81 0
+irreducible over F2, exponents 278 5 0
+irreducible over F2, exponents 319 36 0
+irreducible over F2, exponents 340 45 0
+irreducible over F2, exponents 446 105 0
+A rho 817/20 5001/5000
+r b lambda stages 8 201 17 15
+groups, public bits per group 129864 3499008
+q, initial seed bits, transcript bits 454395174912 1909 454437902077
+Alice, Bob, total nodes 1217915240778 763943290733 1981858531511
+size at one more group 1981873746954
+20th powers of the sizes bracket 2^817
+S0, S1 54531/12500 59967/10000000
+S, S-plus 1982289862651 1985014734197
+20th power threshold check passed
+upper bound on total advantage in units of 2^-60 1046788
+cut row, number of intervals 1 6
+ceiling of 10^9 Theta_0/q 3538338
+floor of 10^9 Xi_K1/q 116873527
+floor of 10^9 min y_0/q 4624129859
+ceiling of 10^9 required y_0/q bound 4622480002
+All checks passed.
+```
+
+The following is the supporting paper from Anthropic crypto note 000088. Its original examples, tables and parameter checks refer to its own family. The new application above uses its general lemmas and their reproduced evidence.
+
+### File locations for the computations
+
+The directory containing check_ranges.py is submission/code/protocol. Its parent is submission/code. The program reads constants.json directly from the monotone subdirectory of that parent, namely submission/code/monotone/constants.json. The protocol tables are in submission/code/protocol/data. All lookups use the source file location independently of the current working directory.
+
+### Integer arithmetic in the random-cut certificate
+
+The attached version of `code/monotone/convolution.h` makes the products in Shoup reduction explicitly 64-bit. Let B = 2^32, 0 <= x < B, 0 <= a < p < 2^30, w = floor(Ba/p) and t = floor(xw/B). Then
+
+    0 <= xa/p - t = (x/B)(Ba/p - w) + (xw/B - t) < 2.
+
+Thus 0 <= xa - tp < 2p < B. The two products in the difference fit in 62 bits and the quotient computation uses xw < B^2. The difference fits in an unsigned 32-bit word before the final conditional subtraction. This covers arbitrary limbs in put_plane as well as the smaller butterfly arguments. It also proves equality with the original unsigned low-word calculation for every input. The resulting transform and expected outputs are unchanged.
+
+In square_planes, the remaining low-word operations compute modulo B by design. For the odd prime p, updating r to r(2-rp) squares the error 1-rp, so the loop reaches rp = 1 modulo B. With x < p, the low word m of x^2 r makes the low words of mp and x^2 equal. Hence the difference of their high words equals (x^2-mp)/B exactly. Adding p puts this in [0,2p), and reduction gives x^2/B modulo p. The final scale cancels this factor and the lengths of all unnormalized inverse transforms. The three increasing prime moduli give the mixed-radix digits x0, x1 and x2 of the nonnegative entry by successive subtraction and modular division. The checked product bound makes that representation unique. Returning x1 + p1 x2 rounds the entry divided by p0 down, as required.
 
 The complete paper source follows, in reading order (Parts I to IV and references).
 
