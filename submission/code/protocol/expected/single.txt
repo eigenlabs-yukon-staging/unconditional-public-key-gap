@@ -1,0 +1,15 @@
+A rho 41 5031/5000
+r b lambda stages 8 201 17 15
+groups, public bits per group 144104 3499008
+q, initial seed bits, transcript bits 504221048832 1907 504268460955
+Alice, Bob, total nodes 1351379780899 847628365096 2199008145995
+budget, unused nodes, size at one more group 2199023255552 15109557 2199023361438
+S0, S1 10971/2500 59669/10000000
+S, S-plus, requested threshold 2212723650695 2215732287272 1382910749835264/625
+upper bound on total advantage in units of 2^-60 898027
+cut row, number of intervals 1 6
+ceiling of 10^9 Theta_0/q 3379988
+floor of 10^9 Xi_K1/q 110621699
+floor of 10^9 min y_0/q 4650610363
+ceiling of 10^9 required y_0/q bound 4648400001
+All checks passed.
