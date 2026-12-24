@@ -1,14 +1,9 @@
-# Starting submission: note 000088 at size 2^43
+# Supporting paper and proof map
 
-This is the proof of Theorem 7.4 of crypto note 000088, "Unconditional Key Agreement at a Concrete Size" (https://github.com/anthropics/crypto-notes/tree/main/notes/000088-unconditional-key-agreement-concrete), specialised to n = 2^43, where the gap is 1.070 at advantage 2^-40.
+Use paired.md for the actual parameters, cost and claim deductions. The full argument from note 000088 follows in reading order for the common results. This instance uses the general machinery and the subfunction computation. It replaces the random coloring step and all historical numerical examples. The three new mathematical parts are tree.md (probabilities), spectral.md (exact local realization) and transfer.md (bias, concentration and the modified criterion). Historical cuts, random-cut programs, collision searches, range tables and example protocols of the original paper are not premises of these claims.
 
-How the claims map to the paper:
-
-- **Claim 0** (protocol, correctness, size at most 2^43): the protocol is Construction 8.6 (Section 8) with the parameter set of Table 5 for the range containing 2^43, taken from `code/protocol/data/ranges.json` and `code/protocol/data/blocks.json`, and the largest number of groups Gamma whose size (formula (9.1), Lemma 9.1) is at most 2^43. Correctness is Lemma 8.7. The size count is Lemma 9.1; `code/protocol/parameters.py` implements formula (9.1) and `code/protocol/test_circuit.py` checks it against generated toy circuits.
-- **Claim 1** (gap 107/100 at size bound 2^43): Theorem 7.4 with the pair (n_0, rho) = (2^43, 1.070), whose proof is Proposition 14.1 together with Theorem 13.4, which rests on Sections 10 to 13 and the two tools of Part IV (Lemma 12.1, Sections 15 to 19). Definition 7.3 of the paper is the security definition of this challenge's rules, with advantage 2^-40 for both prediction and distinguishing.
-
-The four finite computations of the proof are in `code/` with their expected outputs: `code/protocol` (parameter validity, sizes and the security criterion, Proposition 14.1), `code/collisions` (the entropy loss of the r = 8 code, Lemma 10.4), `code/subfunctions` (the last case of Lemma 15.8) and `code/monotone` (the constants c and Lambda of Theorem 13.1). See `code/README.md`.
-
+The actual arithmetic evidence is supplied at code/tree/check.py, sums.c, tables.h and expected.txt in that directory, code/protocol/paired.py with check_ranges.py, parameters.py and expected/paired.txt, and code/subfunctions/check.py with expected-output.txt. The protocol is emitted by code/protocol/circuit.py and gates.py when called as specified in paired.md. Every one of these files is listed in both claims. The appendix in paired.md also reproduces the new computations.
+    
 The complete paper source follows, in reading order (Parts I to IV and references).
 
 \documentclass[11pt]{article}\usepackage{series}
