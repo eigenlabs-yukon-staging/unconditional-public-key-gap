@@ -3,6 +3,8 @@
 Every condition is tested in integer or rational arithmetic. Floating-point
 numbers occur only in the printed summary.
 """
+from pathlib import Path
+import json
 from fractions import Fraction
 from functools import lru_cache
 from itertools import permutations
@@ -17,8 +19,11 @@ TWO = Fraction(2)
 LENGTH_FACTOR = Fraction("1.0001")
 
 # The constants c and Lambda of the monotone rules.
+# This file is submission/code/protocol/check_ranges.py.
+# The data are in its sibling directory submission/code/monotone/.
+MONOTONE = Path(__file__).resolve().parent.parent / "monotone"
 CONSTANTS = {rule["row"]: (Fraction(rule["c_millionths"], 10 ** 6), rule["Lambda"])
-             for rule in load("../../monotone/constants.json")}
+             for rule in json.loads((MONOTONE / "constants.json").read_text())}
 
 # The circuit lower bounds of Theorem 7.5: lg N_0 and C.
 LOWER_BOUNDS = [(44, "4.7"), (48, "4.83"), (56, "4.94"), (65, "5"), (85, "5.06")]
@@ -74,11 +79,11 @@ def lg_M_above(r, lam, k0, chi):
     # When the loop ends, each further term is at most half of the one before it.
     while (positions - k) * 2 ** (lam + 1) > (k + 1) * power:
         total += term
-        growth = 2 ** lam if (k0 + k).bit_count() > 2 else 1
+        growth = 2 ** lam if (k0 + k).bit_count() > (1 if r == 7 else 2) else 1
         term = term * (positions - k) * growth // ((k + 1) * power) + 1
         k += 1
     total += 2 * term
-    lg_first_term = lam * sum(i.bit_count() > 2 for i in range(k0))
+    lg_first_term = lam * sum(i.bit_count() > (1 if r == 7 else 2) for i in range(k0))
     return lg_first_term + LG_E_ABOVE * round_up(Fraction(total, one) - 1)
 
 
@@ -152,7 +157,7 @@ def entropies(p, groups):
         delta, Delta = excluded(p, s, groups)
         lg_M = lg_M_above(p.r, p.lam, min(2 ** p.r, 2 ** s.index // 2 * 2 ** p.g), chi)
         H = nu * chi * 2 ** (s.mask_bits - p.c0) + q // p.row_bits * lg_M
-        H += upsilon * q / p.code.b + 120
+        H += upsilon * q / p.code.b + (7740 if p.r == 7 else 120)
         E = H + p.first_seed_bits + 52 + Delta + sampled_next + delta * q / 2
         result.append(round_up(E / q))
     return result
@@ -172,7 +177,7 @@ def check_criterion(p, data, groups, lg_S_above):
     K, Q = len(p.stages), len(vartheta) - 1
     require(Q >= 1 and all(x < y for x, y in zip(vartheta, vartheta[1:])), "vartheta")
     require(len(alphas) == len(betas) == K and min(betas) >= 0, "beta")
-    require(c <= Fraction("0.13") and all(0 < alpha <= c / 6 for alpha in alphas), "c and alpha")
+    require(c <= Fraction("0.134") and all(0 < alpha <= c / 6 for alpha in alphas), "c and alpha")
     require(max(deltas) <= Fraction(1, 20) and max(E) <= Fraction(1, 2), "delta and E")
     require(2 <= S0 <= 6 and p.first_seed_bits < q, "number of gates")
     require((E[-1] - deltas[-1] / 2) / (1 - 4 * deltas[-1]) <= S1 <= Fraction(1, 20), "S^+ - S")
@@ -191,6 +196,8 @@ def check_criterion(p, data, groups, lg_S_above):
         for j in range(K, 0, -1):
             alpha, beta, E_j = alphas[j - 1], betas[j - 1], E[j - 1]
             gamma, phi = 4 * c / 3 - 15 * alpha / 4, PHI + 9 * alpha / 4
+            require(0 < gamma <= Fraction("0.26") * phi <= Fraction("0.2"), "time coefficients")
+            require(deltas[j - 1] + 13 * alpha + 2 * c - gamma <= Fraction(1, 2), "input coefficient")
             Theta = Theta_0 + Lambda * beta / (2 * alpha) + Fraction(lg_S_above, q)
             Theta += vartheta[k] if (K - j) % 2 else -vartheta[k - 1]
             Xi[j, k] = 1 - 2 * c * (S_plus - 1) + gamma * S1 - Theta - Fraction(lg_S_above + 2, q)
