@@ -73,7 +73,7 @@ class Parameters:
         self.d0 = data["d0"]
         self.kappa = data["kappa"]
         self.key_bits = data["key_bits"]
-        self.code = BaseCode(self.r)
+        self.code = data["forest"] if "forest" in data else BaseCode(self.r)
         self.e_max = len(self.classes[0])
         self.a = self.c0 + self.r - self.g
         self.row_bits = self.lam * self.code.b
@@ -180,13 +180,15 @@ def stage_nodes(p, stage, groups, ceiling):
 
 def nodes(p, groups, ceiling=ceil):
     """The numbers of nodes of Alice and of Bob."""
-    per_group = 2 ** (p.a + p.e_max) * (p.unit_blocks * p.code.gates + len(p.code.sums))
+    public = getattr(p.code, "public", 0)
+    overhead = p.code.extra if public else len(p.code.sums)
+    per_group = 2 ** (p.a + p.e_max) * (p.unit_blocks * p.code.gates + overhead)
     per_group += sum(2 ** (p.e_max - len(y)) * routing_nodes(p, len(y)) for y in p.classes)
     common = groups * per_group + sum(stage_nodes(p, s, groups, ceiling) for s in p.stages)
     alice, bob = (2 ** p.e_max * secret_nodes(p)[party] - saved_gates(p)[party]
                   + sum(s.buckets_per_group * bucket_nodes(p, s)[party] for s in p.stages)
                   for party in (0, 1))
-    return groups * (p.group_bits + alice) + p.first_seed_bits + common, groups * bob + common
+    return groups * (p.group_bits + 2 ** (p.a + p.e_max) * public + alice) + p.first_seed_bits + common, groups * bob + common
 
 
 def size(p, groups):
@@ -200,7 +202,7 @@ def size_bound(p, groups):
 
 def transcript_bits(p, groups):
     messages = sum(s.buckets_per_group * (s.mask_bits - p.c0) for s in p.stages)
-    return groups * (p.group_bits + messages) + p.first_seed_bits
+    return groups * (p.group_bits + messages + 2 ** (p.a + p.e_max) * getattr(p.code,"public",0)) + p.first_seed_bits
 
 
 def message_bound(p):

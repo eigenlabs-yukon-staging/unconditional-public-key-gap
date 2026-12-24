@@ -1,0 +1,7 @@
+blocks per row, party, calls to inputs, calls to bit, all nodes
+1 A 64 64 338877
+1 B 64 64 336956
+2 A 64 128 340629
+2 B 64 128 338260
+3 A 64 192 342381
+3 B 64 192 339564

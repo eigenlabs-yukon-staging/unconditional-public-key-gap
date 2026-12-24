@@ -3,6 +3,8 @@
 Every condition is tested in integer or rational arithmetic. Floating-point
 numbers occur only in the printed summary.
 """
+from pathlib import Path
+import json
 from fractions import Fraction
 from functools import lru_cache
 from itertools import permutations
@@ -17,8 +19,11 @@ TWO = Fraction(2)
 LENGTH_FACTOR = Fraction("1.0001")
 
 # The constants c and Lambda of the monotone rules.
+# This file is submission/code/protocol/check_ranges.py.
+# The data are in its sibling directory submission/code/monotone/.
+MONOTONE = Path(__file__).resolve().parent.parent / "monotone"
 CONSTANTS = {rule["row"]: (Fraction(rule["c_millionths"], 10 ** 6), rule["Lambda"])
-             for rule in load("../../monotone/constants.json")}
+             for rule in json.loads((MONOTONE / "constants.json").read_text())}
 
 # The circuit lower bounds of Theorem 7.5: lg N_0 and C.
 LOWER_BOUNDS = [(44, "4.7"), (48, "4.83"), (56, "4.94"), (65, "5"), (85, "5.06")]
@@ -143,14 +148,20 @@ def excluded(p, stage, groups):
 def entropies(p, groups):
     """Upper bounds for the least possible E_j / q."""
     q = groups * p.group_bits
-    upsilon = Fraction(load("blocks.json")[str(p.r)].get("upsilon", 0))
+    forest = hasattr(p.code, "public")
+    upsilon = p.code.upsilon if forest else Fraction(load("blocks.json")[str(p.r)].get("upsilon", 0))
     sampled = [(Fraction(groups * s.buckets_per_group, s.mu) + 2 ** p.kappa) * p.row_bits
                for s in p.stages]
     result = []
     for s, sampled_next in zip(p.stages, sampled[1:] + [0]):
         chi, nu = Fraction(s.chi), Fraction(s.nu)
         delta, Delta = excluded(p, s, groups)
-        lg_M = lg_M_above(p.r, p.lam, min(2 ** p.r, 2 ** s.index // 2 * 2 ** p.g), chi)
+        k0 = min(2 ** p.r, 2 ** s.index // 2 * 2 ** p.g)
+        if forest:
+            require(chi == p.lam + p.r + 20, "forest erasure parameter")
+            lg_M = p.lam*k0 + 1
+        else:
+            lg_M = lg_M_above(p.r, p.lam, k0, chi)
         H = nu * chi * 2 ** (s.mask_bits - p.c0) + q // p.row_bits * lg_M
         H += upsilon * q / p.code.b + 120
         E = H + p.first_seed_bits + 52 + Delta + sampled_next + delta * q / 2

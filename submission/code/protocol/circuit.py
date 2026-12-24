@@ -56,7 +56,21 @@ class Party(Builder):
             up = {}
             for unit in range(2 ** p.e_max):
                 first = ((group * 2 ** p.a + tile) * 2 ** p.e_max + unit) * p.unit_blocks
-                up["", unit] = self.encode(randomiser[first:first + p.unit_blocks], down["", unit])
+                # There is exactly one unit-loop iteration for this row.
+                # A public forest in this family has g=0 and lambda blocks per row.
+                position = down["", unit]
+                if hasattr(p.code, "public"):
+                    row_index = first // p.unit_blocks
+                    # Emit and store ONE shared vector of leaf wire numbers here.
+                    shared_wires = p.code.inputs(self, self.probes[row_index], position)
+                    symbol = []
+                    # This loop emits only the gates of Forest.bit for each block.
+                    for block_number in range(p.lam):
+                        block = randomiser[first + block_number]
+                        symbol.append(p.code.bit(self, block, shared_wires))
+                    up["", unit] = symbol
+                else:
+                    up["", unit] = self.encode(randomiser[first:first + p.unit_blocks], position)
             for y, i in switches:
                 left, right = self.swap_if(bits[y, i], up[y, 2 * i], up[y, 2 * i + 1])
                 up[y + "0", i] = left + [bits[y, i]]
@@ -67,6 +81,7 @@ class Party(Builder):
             self.buckets[bucket.word, group, bucket.index] = bucket
 
     def encode(self, blocks, position):
+        # Only for the historical encodings in the reproduced paper.
         values = list(position)
         for i, j in self.p.code.sums:
             values.append(self.gate(XOR, values[i], values[j]))
@@ -227,6 +242,10 @@ def build(p, groups, emit):
     circuit = Circuit(emit)
     alice, bob = Alice(circuit, "A", p), Bob(circuit, "B", p)
     randomiser = [alice.coins(p.code.b) for _ in range(groups * p.group_bits // p.code.b)]
+    if hasattr(p.code, "public"):
+        assert p.g == p.c0 == 0
+        alice.probes = bob.probes = [alice.coins(p.code.public)
+                                     for _ in range(groups * p.group_bits // p.row_bits)]
     alice.seed = bob.seed = alice.coins(p.first_seed_bits)
     for party in (alice, bob):
         for group in range(groups):
