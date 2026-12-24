@@ -1,8 +1,9 @@
 # The constants of the random cut
 
-These programs verify c and Λ for the five rows of Table 4 of the paper.
+These programs verify c and Λ for the five original rows of Table 4 and the additional row 6 in certificate.md.
 
     ./run.sh        # all rows, in about half an hour on one core
+    ./run.sh 6      # all kernel checks and the new probability row
     ./run.sh 1      # Λ for all rows, and c for the row used at size 2^43
 
 The output of the full run is `expected-kernels.txt` followed by `expected-rules.txt`.
