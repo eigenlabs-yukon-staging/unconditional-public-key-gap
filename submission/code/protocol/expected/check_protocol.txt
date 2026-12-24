@@ -1,0 +1,13 @@
+Protocol Pi_2100000:
+  r = 1000000, lambda = 1000000, b = 1999995, L = 1999995000000, K = 64, theta = 2, kappa = 0
+  m = v = w = 2 * 3^15 = 28697814, C = 3^1324953, eta = 2100070
+  Gamma bit_length = 1099954, q bit_length = 2099998
+  exact size <= 2^2100000: True (bit_length = 2100000)
+  Alice / q ~= 2.500012500, Bob / q ~= 1.500012000
+  size / q ~= 4.000024500, 2^2100000 / q ~= 4.000024500
+  transcript / q ~= 1.000000000, message bound = 385
+  claimed gap rho = 5187/4000 = 1.29675
+  S / q ~= 5.187031771 <= 5.187035
+  total advantage upper bound = 2.053195e-13 <= 2^-40 (9.094947e-13)
+  Xi_bar = 0.000001943, y_bar[0] = 10.942244 >= 5.447035
+ALL CHECKS PASSED.
