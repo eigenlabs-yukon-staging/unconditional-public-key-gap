@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "title": "Note 000088 at size 2^43: gap 107/100",
+  "title": "Note 000088 at size 2^87: gap 5/4",
   "claims": [
     {
-      "statement": "Let Pi be the key-agreement protocol of crypto note 000088 (Construction 8.6, reproduced in proof.md) with the parameter set for the size range containing 2^43 given in code/protocol/data/ranges.json and code/protocol/data/blocks.json, and with the largest number of groups Gamma for which its size is at most 2^43. Pi is a protocol in the model of the rules: a single Boolean circuit over the full binary basis whose inputs are uniform coins, with every node owned by Alice or Bob, and 128-bit keys K_A and K_B with K_A = K_B for every value of the coins. Its size, the number of gates and coins of both parties together, is at most 2^43.",
+      "statement": "Let Pi be the key-agreement protocol of crypto note 000088 (Construction 8.6, reproduced in proof.md) with the parameter set for the size range containing 2^87 given in code/protocol/data/ranges.json and code/protocol/data/blocks.json, and with the largest number of groups Gamma for which its size is at most 2^87. Pi is a protocol in the model of the rules: a single Boolean circuit over the full binary basis whose inputs are uniform coins, with every node owned by Alice or Bob, and 128-bit keys K_A and K_B with K_A = K_B for every value of the coins. Its size, the number of gates and coins of both parties together, is at most 2^87.",
       "score": {
-        "numerator": "43",
+        "numerator": "87",
         "denominator": "1"
       },
       "evidence": [
@@ -44,10 +44,10 @@
       ]
     },
     {
-      "statement": "For the protocol Pi of Claim 0, no Boolean circuit over the full binary basis (any of the 16 two-input gates, unbounded fan-out and depth) with fewer than (107/100)*2^43 gates, given the complete transcript of Pi, outputs any single bit of the 128-bit key correctly with probability above 1/2 + 2^-40, or accepts (transcript, key) and (transcript, U), with U uniform on 128 bits and independent, with probabilities that differ by more than 2^-40. Probabilities are over the coins of Pi and U.",
+      "statement": "For the protocol Pi of Claim 0, no Boolean circuit over the full binary basis (any of the 16 two-input gates, unbounded fan-out and depth) with fewer than (5/4)*2^87 gates, given the complete transcript of Pi, outputs any single bit of the 128-bit key correctly with probability above 1/2 + 2^-40, or accepts (transcript, key) and (transcript, U), with U uniform on 128 bits and independent, with probabilities that differ by more than 2^-40. Probabilities are over the coins of Pi and U.",
       "score": {
-        "numerator": "107",
-        "denominator": "100"
+        "numerator": "5",
+        "denominator": "4"
       },
       "evidence": [
         "proof.md",
