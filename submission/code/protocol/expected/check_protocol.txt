@@ -1,0 +1,11 @@
+Protocol Pi_{407/10}: r = 8, lambda = 12, b = 201, K = 15 stages, Gamma = 165117 groups, <= 61 messages
+  r = 8 base code: 10 sums, 20 formulas, 100 inner vertices, b = 201, upsilon <= 0.02 (see ../collisions)
+  13 distinct field polynomials: all irreducible
+  public string q = 407820496896 bits (50.98 GB), first seed = 1805 bits, transcript = 407874822194 bits
+  Alice = 1096699034740 nodes (2.68917 q), Bob = 689359852094 nodes (1.69035 q)
+  exact size = 1786058886834 nodes (4.379522 q), exact check N^10 <= 2^407: PASS (log2(N) = 40.699917 <= 40.700000)
+  advantage <= 2^-40.0229 <= 2^-40
+  gap rho = 10003/10000 (1.000300), threshold S = 1786697757538 (4.381089 q), S^+ = 1789547607171 ((S^+-S)/q = 0.006988)
+  Theta_0/q = 0.001446, Xi_{K,1}/q = 0.102677, min(y_0)/q = 4.647783 >= needed/q = 4.641089
+  E_j/q: 0.03754 0.03961 0.04151 0.04557 0.03958 0.04161 0.04350 0.04754 0.03858 0.04062 0.04251 0.04589 0.03789 0.03047 0.01344
+All conditions hold.
