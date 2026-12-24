@@ -1,0 +1,38 @@
+irreducible over F2, exponents 21 2 0
+irreducible over F2, exponents 22 1 0
+irreducible over F2, exponents 23 5 0
+irreducible over F2, exponents 24 7 2 1 0
+irreducible over F2, exponents 151 3 0
+irreducible over F2, exponents 172 1 0
+irreducible over F2, exponents 252 15 0
+irreducible over F2, exponents 322 67 0
+irreducible over F2, exponents 343 75 0
+irreducible over F2, exponents 367 21 0
+irreducible over F2, exponents 377 41 0
+irreducible over F2, exponents 383 90 0
+irreducible over F2, exponents 407 71 0
+irreducible over F2, exponents 409 87 0
+irreducible over F2, exponents 415 102 0
+irreducible over F2, exponents 422 149 0
+irreducible over F2, exponents 428 105 0
+irreducible over F2, exponents 431 120 0
+irreducible over F2, exponents 436 165 0
+irreducible over F2, exponents 439 49 0
+irreducible over F2, exponents 449 134 0
+A rho 42 52171/50000
+r b lambda stages 8 201 24 20
+groups, public bits per group 102297 9879552
+q, initial seed bits, transcript bits 1010648530944 2246 1010711445845
+Alice, Bob, total nodes 2703972722404 1694059806941 4398032529345
+size at one more group 4398075430164
+size powers bracket 2^A.numerator
+S0, S1 454067958749/100000000000 3346619733693/500000000000000
+S, S-plus 4589031154585 4595795667220
+exact threshold check passed
+upper bound on total advantage in units of 2^-60 570005
+cut row, number of intervals 1 6
+ceiling of 10^9 Theta_0/q 2137882
+floor of 10^9 Xi_K1/q 74245491
+floor of 10^9 min y_0/q 4800679804
+ceiling of 10^9 required y_0/q bound 4800679589
+All checks passed.
