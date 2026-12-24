@@ -1,0 +1,7 @@
+Rounds per sign: 2310
+Lower bounds for positive, positive-positive: 0.4999991 0.4604003
+Lower bounds for negative, negative-negative: 0.4999996 0.4604008
+Upper bounds for absolute bias and disagreement: 0.0000009 0.0791989
+Lower bounds for free stars (-,+), then free pairs (+,-):
+0.0006415 0.0010574 0.0027089 0.0071125
+PASS
