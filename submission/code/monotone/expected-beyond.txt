@@ -1,0 +1,8 @@
+depth, vectors 16 140
+b1, b2, sigma 7039/5000 991/2000 1/20
+Lambda 274031556999544297163190906134303066185487351808
+ball size 393214
+upper bound on squared relative Frobenius norm in 10^-18 units 3728
+upper bound on ideal probability in 10^-7 units 1219576
+upper bound after transfer 121959/1000000
+All checks passed.

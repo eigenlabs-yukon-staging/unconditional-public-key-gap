@@ -56,7 +56,7 @@ class Party(Builder):
             up = {}
             for unit in range(2 ** p.e_max):
                 first = ((group * 2 ** p.a + tile) * 2 ** p.e_max + unit) * p.unit_blocks
-                up["", unit] = self.encode(randomiser[first:first + p.unit_blocks], down["", unit])
+                up["", unit] = self.encode(randomiser[first:first + p.unit_blocks], down["", unit], first // p.unit_blocks)
             for y, i in switches:
                 left, right = self.swap_if(bits[y, i], up[y, 2 * i], up[y, 2 * i + 1])
                 up[y + "0", i] = left + [bits[y, i]]
@@ -66,7 +66,11 @@ class Party(Builder):
         for bucket in buckets:
             self.buckets[bucket.word, group, bucket.index] = bucket
 
-    def encode(self, blocks, position):
+    def encode(self, blocks, position, row_index):
+        if hasattr(self.p.code, "public"):
+            code = self.p.code
+            values = code.inputs(self, self.probes[row_index], position)
+            return [code.bit(self, block, values) for block in blocks]
         values = list(position)
         for i, j in self.p.code.sums:
             values.append(self.gate(XOR, values[i], values[j]))
@@ -227,6 +231,10 @@ def build(p, groups, emit):
     circuit = Circuit(emit)
     alice, bob = Alice(circuit, "A", p), Bob(circuit, "B", p)
     randomiser = [alice.coins(p.code.b) for _ in range(groups * p.group_bits // p.code.b)]
+    if hasattr(p.code, "public"):
+        assert p.g == p.c0 == 0
+        alice.probes = bob.probes = [alice.coins(p.code.public)
+                                     for _ in range(groups * p.group_bits // p.row_bits)]
     alice.seed = bob.seed = alice.coins(p.first_seed_bits)
     for party in (alice, bob):
         for group in range(groups):

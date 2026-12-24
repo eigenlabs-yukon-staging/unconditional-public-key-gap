@@ -11,7 +11,7 @@
 #include <stdlib.h>
 #include "convolution.h"
 
-enum { LEVELS = 64, TYPES = 82, MAX_DEPTH = 20, MAX_TOP = 160, MAX_Z = 80, FAR = MAX_Z + MAX_REACH };
+enum { LEVELS = 64, TYPES = 82, MAX_DEPTH = 20, MAX_TOP = 160, MAX_Z = 100, FAR = MAX_Z + MAX_REACH };
 #define SMALL (1 << 12) /* terms below 2^-44 are omitted */
 
 static int depth, top;         /* R, and the number of the largest value of the last message */
