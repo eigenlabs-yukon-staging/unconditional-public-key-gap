@@ -1,0 +1,13 @@
+Protocol Pi_32500:
+  r = 15800, lambda = 15800, b = 31595, L = 499201000, K = 64, theta = 2, kappa = 0
+  m = v = w = 2 * 3^12 = 1062882, C = 3^20506, eta = 32570
+  Gamma bit_length = 16666, q bit_length = 32498
+  exact size <= 2^32500: True (bit_length = 32500)
+  Alice / q ~= 2.500791361, Bob / q ~= 1.500759710
+  size / q ~= 4.001551071, 2^32500 / q ~= 4.001551071
+  transcript / q ~= 1.000000000, message bound = 385
+  claimed gap rho = 12797/10000 = 1.27970
+  S / q ~= 5.120784905 <= 5.120800
+  total advantage upper bound = 1.519677e-13 <= 2^-40 (9.094947e-13)
+  Xi_bar = 0.000053091, y_bar[0] = 358.247120 >= 5.380800
+ALL CHECKS PASSED.
