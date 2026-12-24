@@ -1,0 +1,26 @@
+{
+  "name": "Unconditional Public-Key Gap",
+  "website": "https://yukon.org/unconditional-public-key-gap",
+  "partA": {
+    "executionLocation": true,
+    "publication": true,
+    "ipAndPromotion": true,
+    "dataInventory": true,
+    "coveredData": true,
+    "rewards": true,
+    "thirdParties": true,
+    "licensing": true
+  },
+  "requirements": "none",
+  "openSourceComponents": [
+    {
+      "name": "crypto-notes note 000088 (paper source and programs in submission/)",
+      "license": "CC0-1.0 or MIT"
+    }
+  ],
+  "verifier": "none",
+  "prizeAdministrator": "none",
+  "promoters": [],
+  "yukonPoints": false,
+  "deviations": []
+}

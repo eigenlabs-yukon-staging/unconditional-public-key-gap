@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "id": "unconditional-public-key-gap",
+  "rules_path": "rules.md",
+  "review_standard": "unconditional-public-key-gap-review-v1",
+  "objectives": [
+    {
+      "name": "log2_honest_cost",
+      "direction": "-",
+      "unit": "log2 of nodes (gates plus coins of both parties)",
+      "semantics": "The exact rational a in Claim 0: the protocol's size, counting every gate and coin of both parties, is at most 2^a. Lower is better.",
+      "score_source": {
+        "claim": 0
+      },
+      "score_minimum": {
+        "numerator": "7",
+        "denominator": "1"
+      }
+    },
+    {
+      "name": "eavesdropper_gap",
+      "direction": "+",
+      "unit": "eavesdropper gates per honest node (ratio to 2^a)",
+      "semantics": "The exact rational rho in Claim 1: no Boolean circuit with fewer than rho*2^a gates, given the full transcript, predicts any key bit with probability above 1/2+2^-40 or distinguishes the 128-bit key from uniform with advantage above 2^-40. Higher is better.",
+      "score_source": {
+        "claim": 1
+      },
+      "score_minimum": {
+        "numerator": "1",
+        "denominator": "1"
+      }
+    }
+  ],
+  "allow_unscored": false,
+  "policies": {
+    "scoring": {},
+    "validity": {}
+  },
+  "supported_policies": {
+    "scoring": [
+      {
+        "selector": {},
+        "instructions": "Use the configured score source."
+      }
+    ],
+    "validity": [
+      {
+        "selector": {},
+        "instructions": "Apply rules.md to the complete claim and proof."
+      }
+    ]
+  },
+  "provider": {
+    "model": "gpt-6-luna"
+  },
+  "limits": {
+    "max_followups": 0,
+    "total_seconds": 600,
+    "initial_seconds": 600,
+    "followup_seconds": 600,
+    "total_review_seconds": 2400,
+    "run_seconds": 120,
+    "max_files": 128,
+    "max_file_bytes": 262144,
+    "max_submission_bytes": 1048576
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 2,
+  "name": "unconditional-public-key-gap",
+  "tracks": [
+    {
+      "name": "main",
+      "description": "unconditional-public-key-gap",
+      "category": "math",
+      "mode": "pareto",
+      "promotionMode": "automatic",
+      "direction": "-",
+      "objectives": [
+        {
+          "name": "log2_honest_cost",
+          "direction": "-"
+        },
+        {
+          "name": "eavesdropper_gap",
+          "direction": "+"
+        }
+      ],
+      "paretoPolicies": {
+        "scoring": {},
+        "validity": {}
+      },
+      "editablePaths": [
+        "submission"
+      ],
+      "submissionAdmission": {
+        "version": 1,
+        "submissionReferencesEnabled": false
+      },
+      "setupCommand": [
+        "llm-verifier",
+        "intake",
+        "--root",
+        ".",
+        "--out",
+        ".yukon/work/intake.json"
+      ],
+      "benchmarkCommand": [
+        "llm-verifier",
+        "finalize",
+        "--intake",
+        ".yukon/work/intake.json",
+        "--initial",
+        ".yukon/work/initial.json",
+        "--initial-review",
+        ".yukon/work/review.json",
+        "--score",
+        ".yukon/score.json",
+        "--dossier",
+        ".yukon/dossier.json"
+      ],
+      "scorePath": ".yukon/score.json",
+      "maxSubmissionBytes": 1048576,
+      "runner": {
+        "provider": "github-actions",
+        "workflow": "benchmark.yml",
+        "scoreArtifactName": "benchmark-score",
+        "maxConcurrentWorkflows": 2,
+        "artifactArchive": {
+          "prefixes": [
+            "llmv-",
+            "verifier-"
+          ]
+        }
+      },
+      "measure": {
+        "axes": [
+          {
+            "objective": "log2_honest_cost",
+            "label": "log2_honest_cost",
+            "unit": ""
+          },
+          {
+            "objective": "eavesdropper_gap",
+            "label": "eavesdropper_gap",
+            "unit": ""
+          }
+        ],
+        "complexityTabs": []
+      }
+    }
+  ]
+}
