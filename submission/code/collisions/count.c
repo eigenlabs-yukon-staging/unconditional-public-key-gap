@@ -50,29 +50,38 @@ static void ranks(int n, word matrix[][BATCH], word rank[BATCH])
 }
 
 /* A basis of the vectors in the span of basis[] that are annihilated by matrix number l,
- * whose bit i in each row refers to basis[i].  Returns the dimension. */
+ * whose bit i in each row refers to basis[i].  Reduces to full RREF (eliminating each
+ * pivot from both earlier and later rows) and verifies every basis vector against every
+ * original equation.  Returns the dimension. */
 static int kernel(int n, word matrix[][BATCH], int l, const word *basis, int d, word *result)
 {
-    word row[MAX_ROWS], pivots = 0;
-    for (int i = 0; i < n; i++)
+    word row[MAX_ROWS], piv_of[MAX_ROWS], pivots = 0;
+    for (int i = 0; i < n; i++) {
         row[i] = matrix[i][l];
+        piv_of[i] = 0;
+    }
     for (int i = 0; i < n; i++) {
         word x = row[i], pivot = x & -x;
         if (!x)
             continue;
         pivots |= pivot;
-        for (int j = i + 1; j < n; j++)
-            row[j] ^= row[j] & pivot ? x : 0;
+        piv_of[i] = pivot;
+        for (int j = 0; j < n; j++)
+            if (j != i && (row[j] & pivot))
+                row[j] ^= x;
     }
     int size = 0;
     for (int c = 0; c < d; c++) {
         if (pivots >> c & 1)
             continue;
         word solution = (word)1 << c, vector = 0;
-        for (int i = n - 1; i >= 0; i--)
-            solution ^= __builtin_parityll(row[i] & solution) ? row[i] & -row[i] : 0;
-        for (; solution; solution &= solution - 1)
-            vector ^= basis[__builtin_ctzll(solution)];
+        for (int i = 0; i < n; i++)
+            if (piv_of[i] && (row[i] >> c & 1))
+                solution |= piv_of[i];
+        for (int i = 0; i < n; i++)
+            require(!__builtin_parityll(matrix[i][l] & solution));
+        for (word s = solution; s; s &= s - 1)
+            vector ^= basis[__builtin_ctzll(s)];
         result[size++] = vector;
     }
     return size;
