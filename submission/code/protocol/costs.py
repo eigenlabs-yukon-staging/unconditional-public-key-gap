@@ -1,11 +1,11 @@
-"""What the parties and the two attacks spend at size 2^43. Not part of the proof."""
+"""What the parties and the two attacks spend at size 2^50. Not part of the proof."""
 from math import ceil, log2
 
 from parameters import bucket_nodes, decoder_gates, member, nodes, stage_nodes, transcript_bits
 
 
 def main():
-    n = 2 ** 43
+    n = 2 ** 50
     p, groups = member(n)
     q = groups * p.group_bits
     alice, bob = nodes(p, groups)
