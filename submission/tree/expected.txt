@@ -1,0 +1,8 @@
+eta = +1: Pr[col(u) = 1] >= 0.5000678, Pr[col(u) = col(v) = 1] >= 0.4601163
+eta = -1: Pr[col(u) = 1] >= 0.4999239, Pr[col(u) = col(v) = 1] >= 0.4599725
+cut probability <= 0.0799112, bias <= 0.0000761
+Pr[free negative star] >= 0.0007229
+Pr[free positive star] >= 0.0011807
+Pr[free positive pair] >= 0.0035907
+Pr[free negative pair] >= 0.0068137
+All probability checks passed.
