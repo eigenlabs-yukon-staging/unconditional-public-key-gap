@@ -1,0 +1,14 @@
+shift, trials, height: 27 102 9
+ceil(2^40 expected missing fraction): 216375
+ceil(2^40 normalized extraction threshold): 252279
+one row inputs, per block gates: 27849941599 201064448
+A, gap, circuit coefficient: 389 650407/500000 6507279/1250000
+r, formulas, internal vertices, b, L: 129 131072 66977792 133955585 8989607135805440
+K, m, initial seed, mask: 268435456 39366 123096 312
+T upper, group count bit length: 236241 180
+floor(10^12 q / budget): 249877113714
+total bits of count, unused budget bit length: 389 235
+ceil(10^12 total/q): 4001967147510
+floor(10^12 LIMIT*q/budget): 1300816075724
+floor(10^12 expected hidden/n) lower: 32002057
+PASS

@@ -1,0 +1,6 @@
+h n N R 6 37 73 108
+degree of P and radius 438 219
+positive Bernstein intervals and maximum depth 31 7
+first positive moment and dominance indices 3 4
+real-axis coefficient checks passed
+Filter checks passed.
