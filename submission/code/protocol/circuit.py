@@ -1,7 +1,6 @@
-"""Generates the protocol as a circuit (Section 9).
+"""Generates a protocol from data/toys.json as a circuit (Section 3).
 
-    python3 circuit.py N        the protocol of size at most N, for N >= 2^43
-    python3 circuit.py toy I    example I of data/toys.json (not secure)
+    python3 -B circuit.py toy I    example I of data/toys.json (not secure)
 
 Nodes are numbered from 2 in the order of printing. "c P" is a coin of party P,
 and "g P f x y" is a gate of P (see gates.py). The last line lists the key
@@ -11,7 +10,7 @@ import sys
 from itertools import combinations
 
 from gates import AND, AND_NOT, EQUAL, OR, XOR, Builder, Circuit, constant
-from parameters import FOUR_LABELS, Parameters, first_difference, load, member
+from parameters import FOUR_LABELS, Parameters, first_difference, load
 
 
 class Bucket:
@@ -244,13 +243,11 @@ def build(p, groups, emit):
 
 
 def main():
-    if not (len(sys.argv) == 2 + (sys.argv[1:2] == ["toy"]) and sys.argv[-1].isdigit()):
-        sys.exit(__doc__)
-    if sys.argv[1] == "toy":
+    if len(sys.argv) == 3 and sys.argv[1] == "toy" and sys.argv[2].isdigit():
         data = load("toys.json")[int(sys.argv[2])]
         p, groups = Parameters(data), data["groups"]
     else:
-        p, groups = member(int(sys.argv[1]))
+        sys.exit(__doc__)
     key_a, key_b = build(p, groups, lambda node: print(*node))
     print("keys", *key_a, *key_b)
 
