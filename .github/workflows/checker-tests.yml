@@ -1,0 +1,16 @@
+name: Checker tests
+on:
+  push:
+    branches-ignore:
+      - 'submissions/**'
+      - 'yukon/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checkers:
+    uses: Layr-Labs/llm-verifier/.github/workflows/test-checkers.yml@09e3e148f2a944018075314a8ad42a0d11813e76
+    with:
+      verifier_repository: Layr-Labs/llm-verifier
+      verifier_revision: 09e3e148f2a944018075314a8ad42a0d11813e76
+      root_dir: '.'
